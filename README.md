@@ -2,9 +2,10 @@
 
 Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + PostgreSQL 16 · Auth.js v5 · Razorpay (with a mock provider for demos).
 
-> **Read this first — honest status**
-> This code was written in an environment with **no access to the npm registry**, so it has **never been installed, type-checked, linted, built or run**. Only the pure utility unit tests (pricing, cart, coupon, Origin check, redirects, progress, contrast) were executed. Expect a first round of small fixes (typos, a wrong import, a Next/Prisma/Auth.js typing mismatch). Dependency versions in `package.json` are **ranges, not a tested lockfile**. `design.md` was not available, so the visual design follows `requirements.md` plus the colour/typography rules, not a Figma-level spec.
-> Quickest path: run the steps below, paste any error here, and it gets fixed.
+> **Status**
+> Typecheck and lint pass (0 errors) and all 150 unit tests pass. The app builds and is deployed on Vercel at https://pythagoras-lms.vercel.app (Neon Postgres, Vercel Blob for uploads).
+> The integration tests (`pnpm test:integration`) and end-to-end tests (`pnpm test:e2e`) need a local Postgres. Start one with `docker compose up -d`; see Setup below.
+> `pnpm build` needs a reachable database, because some pages read it while building.
 
 ## Prerequisites
 Node.js 20.11+ (22 recommended), pnpm 9+, Docker (for Postgres).
@@ -28,6 +29,20 @@ Log in as an ADMIN user (`/admin-login`). Sections: Dashboard (revenue, KPIs), C
 * Course images are uploaded to `public/uploads/media` (local disk; use S3/R2 on serverless hosts). Lesson PDFs are private and served by signed URL.
 * Lesson videos: paste a YouTube/Vimeo link (watch links are converted to embeds). Unlisted embeds are not content protection.
 * Not included yet: instructor "applications" and payout mark-as-paid (needs new tables), real video hosting.
+
+## Learning flow: lesson quizzes and locks
+
+- **Lessons unlock in order.** A student opens a lesson only after the previous video is watched (90% of the playing time; skipping ahead does not count) and, where that video has a quiz, the quiz is passed. Slides never block anything. Admins and instructors skip all locks.
+- **Quizzes.** After the video, a "Take quiz" button opens all questions on one page. Nothing is marked until Submit. The student then sees the score and the correct answers. **80% or more passes** and unlocks the next video; below that, the quiz can be retaken. The pass mark is stored per quiz (`Quiz.passPercent`, default 80).
+- **Server-side enforcement.** A locked lesson's signed video/file URL is refused. A student cannot mark a video complete by hand, and typing a locked lesson's address sends them back to the video they still have to finish.
+- **Admin.** In Admin → Courses → lesson, instructors and admins add or edit a lesson's quiz. Lesson duration is unrestricted. Bulk quiz import: `pnpm exec tsx scripts/import-quizzes.ts scripts/quizzes.part9.json` (dry run), then add `--apply`.
+- **Tests.** `tests/unit/part9-rules.test.ts` and `tests/unit/lesson-quiz.test.ts` cover the lock sequence, the 90% rule and the pass marks. `tests/integration/part9-student-flow.test.ts` checks the same rules against a real database.
+
+## Access period and trainer profile
+
+- **"6 months access".** The site text says courses are available for 6 months from enrolment. This is wording only: **access is not yet expired automatically** (there is no enrolment end date in the schema). Add one before relying on it.
+- **Trainer.** The instructor's name, bio and LinkedIn link are stored on the instructor profile (`InstructorProfile.socialLinkedIn`) and shown on the course pages and on the trainee-details page.
+- **Brand.** The logo is `public/brand/pecs-logo-mark.png`. It is used in the header, footer, admin header, certificates and the browser-tab icon (`src/app/icon.png`).
 
 ## Speed: use `pnpm demo` for client demos
 `pnpm dev` compiles each page the first time you open it, which feels slow (several seconds, worse on Windows with antivirus scanning). For a snappy demo run a production build instead:

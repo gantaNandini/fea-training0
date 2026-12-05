@@ -1,13 +1,75 @@
 'use client'
 
+import { streamRef } from '@/lib/lesson-file'
+
+const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi)$/i
+const isVideoFile = (f: File) => f.type.startsWith('video/') || VIDEO_EXT.test(f.name)
+
+async function streamEnabled(): Promise<boolean> {
+  try {
+    const r = await fetch('/api/admin/upload/stream', { cache: 'no-store' })
+    return r.ok && ((await r.json()) as { enabled?: boolean }).enabled === true
+  } catch {
+    return false
+  }
+}
+
+/** Resumable (tus) upload straight to Cloudflare Stream. Works for any size (up to 30 GB). */
+async function uploadToStream(file: File, onProgress?: (percent: number) => void): Promise<{ ref: string } | { error: string }> {
+  const { Upload } = await import('tus-js-client')
+  return new Promise((resolve) => {
+    let uid: string | null = null
+    const up = new Upload(file, {
+      endpoint: '/api/admin/upload/stream',
+      chunkSize: 50 * 1024 * 1024, // Cloudflare: at least 5 MB, a multiple of 256 KiB, the same for the whole upload
+      retryDelays: [0, 3000, 5000, 10000, 20000],
+      metadata: { name: file.name },
+      removeFingerprintOnSuccess: true,
+      onError: (e) => resolve({ error: e.message || 'Upload failed.' }),
+      onProgress: (sent, total) => onProgress?.(total ? Math.round((sent / total) * 100) : 0),
+      onAfterResponse: (_req, res) => {
+        const id = res.getHeader('stream-media-id')
+        if (id) uid = id
+      },
+      onSuccess: () => resolve(uid ? { ref: streamRef(uid) } : { error: 'The upload finished but no video id came back. Please upload again.' }),
+    })
+    up.start()
+  })
+}
+
+/** After an upload, waits until Cloudflare has finished encoding. Gives the video length when known. */
+export async function waitForStreamReady(
+  ref: string,
+  opts: { intervalMs?: number; maxMinutes?: number } = {},
+): Promise<{ durationSeconds: number | null } | { error: string }> {
+  const uid = ref.replace(/^cfstream:/, '')
+  const deadline = Date.now() + (opts.maxMinutes ?? 30) * 60_000
+  while (Date.now() < deadline) {
+    try {
+      const r = await fetch(`/api/admin/upload/stream/status?uid=${encodeURIComponent(uid)}`, { cache: 'no-store' })
+      const j = (await r.json().catch(() => ({}))) as { ready?: boolean; durationSeconds?: number | null; error?: string | null }
+      if (r.ok && j.error) return { error: j.error }
+      if (r.ok && j.ready) return { durationSeconds: j.durationSeconds ?? null }
+    } catch {
+      /* try again */
+    }
+    await new Promise((res) => setTimeout(res, opts.intervalMs ?? 6000))
+  }
+  return { error: 'The video is still processing. Check again in a few minutes.' }
+}
+
 /**
- * Browser-side upload of ANY file for a lesson. Prefers direct-to-Blob-storage (no size or type
- * limit, bypasses the serverless body limit); falls back to the server route for local development.
+ * Browser-side upload of ANY file for a lesson. Videos for a video lesson go to Cloudflare Stream when
+ * it is set up; everything else prefers direct-to-Blob-storage (no size or type limit, bypasses the
+ * serverless body limit) and falls back to the server route for local development.
  */
 export async function uploadLessonFile(
   file: File,
   onProgress?: (percent: number) => void,
+  opts: { video?: boolean } = {},
 ): Promise<{ ref: string } | { error: string }> {
+  if (opts.video && isVideoFile(file) && (await streamEnabled())) return uploadToStream(file, onProgress)
+
   let blobEnabled = false
   try {
     const r = await fetch('/api/admin/upload/blob', { cache: 'no-store' })

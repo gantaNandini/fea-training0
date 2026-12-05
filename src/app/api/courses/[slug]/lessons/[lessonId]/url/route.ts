@@ -5,7 +5,8 @@ import { assertLessonAccess } from '@/lib/progress-service'
 import { videoProvider } from '@/lib/video'
 import { storage } from '@/lib/storage'
 import { isPlaceholder } from '@/lib/placeholder'
-import { displayFileName, fileKindOf, isHostedFile } from '@/lib/lesson-file'
+import { displayFileName, fileKindOf, isHostedFile, isStreamRef, streamUidOf } from '@/lib/lesson-file'
+import { manifestUrl, resolveStreamHost, signStreamToken, streamConfig } from '@/lib/stream'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +37,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string; 
 
   const expiresAt = Math.floor(Date.now() / 1000) + 300
   if (access.type === 'VIDEO') {
+    // a video in Cloudflare Stream: the address is signed here, only after the checks above passed
+    if (isStreamRef(access.videoUrl)) {
+      const uid = streamUidOf(access.videoUrl)
+      const cfg = streamConfig()
+      if (!uid || !cfg) return fail('NOT_CONFIGURED', 'Video playback is not set up yet. Please try again later.', 503)
+      const { token, exp } = signStreamToken(uid, { keyId: cfg.keyId, signingKey: cfg.signingKey, ttlSeconds: cfg.tokenTtlSeconds })
+      const host = await resolveStreamHost(cfg, uid)
+      return ok({ type: 'VIDEO', playback: { kind: 'hls', src: manifestUrl(host, token) }, expiresAt: exp })
+    }
     // an uploaded video/audio file (not a YouTube/Vimeo link)
     if (isHostedFile(access.videoUrl)) {
       const ref = access.videoUrl as string

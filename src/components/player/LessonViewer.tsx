@@ -2,10 +2,11 @@ import * as React from 'react'
 import { Download, FileText, HelpCircle, PlayCircle } from 'lucide-react'
 import { messages } from '@/lib/messages'
 import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking'
+import { HlsVideo } from '@/components/player/HlsVideo'
 
 export interface LessonUrlResponse {
   type: 'VIDEO' | 'DOCUMENT' | 'QUIZ'
-  playback?: { kind: 'placeholder' | 'embed' | 'file'; src?: string; media?: 'video' | 'audio' }
+  playback?: { kind: 'placeholder' | 'embed' | 'file' | 'hls'; src?: string; media?: 'video' | 'audio' }
   fileKind?: 'video' | 'audio' | 'pdf' | 'image' | 'text' | 'other'
   fileName?: string | null
   /** short-lived signed URL, only present for enrolled students / free previews (REQ-181) */
@@ -30,8 +31,11 @@ export function LessonViewer({
   onVideoCompleted?: () => void
 }) {
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
-  // Only track hosted file videos (not embeds / placeholders, which need provider APIs)
-  const isHostedVideo = type === 'VIDEO' && data.playback?.kind === 'file' && data.playback.media !== 'audio'
+  // Only track videos we play in our own <video> element: hosted files and Cloudflare Stream (HLS).
+  // Embeds (YouTube / Vimeo) and placeholders would need the provider's API.
+  const isHostedVideo =
+    type === 'VIDEO' &&
+    ((data.playback?.kind === 'file' && data.playback.media !== 'audio') || data.playback?.kind === 'hls')
   useVideoWatchTracking(videoRef, lessonId ?? '', {
     enabled: isHostedVideo && !!lessonId,
     alreadyCompleted,
@@ -39,6 +43,9 @@ export function LessonViewer({
   })
 
   if (type === 'VIDEO') {
+    if (data.playback?.kind === 'hls' && data.playback.src) {
+      return <HlsVideo src={data.playback.src} videoRef={videoRef} title={title} />
+    }
     if (data.playback?.kind === 'file' && data.playback.src) {
       return (
         <div className="space-y-3">

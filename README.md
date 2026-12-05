@@ -3,7 +3,7 @@
 Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + PostgreSQL 16 · Auth.js v5 · Razorpay (with a mock provider for demos).
 
 > **Status**
-> Typecheck and lint pass (0 errors) and all 150 unit tests pass. The app builds and is deployed on Vercel at https://pythagoras-lms.vercel.app (Neon Postgres, Vercel Blob for uploads).
+> Typecheck and lint pass (0 errors) and all 179 unit tests pass. The app builds and is deployed on Vercel at https://pythagoras-lms.vercel.app (Neon Postgres, Vercel Blob for uploads).
 > The integration tests (`pnpm test:integration`) and end-to-end tests (`pnpm test:e2e`) need a local Postgres. Start one with `docker compose up -d`; see Setup below.
 > `pnpm build` needs a reachable database, because some pages read it while building.
 
@@ -37,6 +37,16 @@ Log in as an ADMIN user (`/admin-login`). Sections: Dashboard (revenue, KPIs), C
 - **Server-side enforcement.** A locked lesson's signed video/file URL is refused. A student cannot mark a video complete by hand, and typing a locked lesson's address sends them back to the video they still have to finish.
 - **Admin.** In Admin → Courses → lesson, instructors and admins add or edit a lesson's quiz. Lesson duration is unrestricted. Bulk quiz import: `pnpm exec tsx scripts/import-quizzes.ts scripts/quizzes.part9.json` (dry run), then add `--apply`.
 - **Tests.** `tests/unit/part9-rules.test.ts` and `tests/unit/lesson-quiz.test.ts` cover the lock sequence, the 90% rule and the pass marks. `tests/integration/part9-student-flow.test.ts` checks the same rules against a real database.
+
+## Lesson videos: Cloudflare Stream
+
+Videos for a video lesson can live in **Cloudflare Stream** instead of Vercel Blob. It turns on by itself when `CF_ACCOUNT_ID`, `CF_STREAM_API_TOKEN`, `CF_STREAM_SIGNING_KEY_ID` and `CF_STREAM_SIGNING_KEY_JWK` are set (see `.env.example`). Nothing else needs to change; YouTube / Vimeo links, PDFs, audio and videos already in Blob keep working.
+
+- **Upload (admin).** In the course editor, "Upload video / audio file" on a video lesson sends the video straight from the browser to Cloudflare (resumable tus upload, any size up to 30 GB). The video never passes through our server, so hosting size and time limits do not apply. The API token stays on the server (`POST /api/admin/upload/stream`).
+- **Processing.** Cloudflare needs a few minutes after the upload. The editor shows "Processing on Cloudflare…", then fills in the lesson length when it is ready (`GET /api/admin/upload/stream/status`). Save the course afterwards. The lesson stores `cfstream:<video id>` in `videoUrl`.
+- **Protection.** Every video is created with "require signed URLs". For each play, `GET /api/courses/:slug/lessons/:id/url` first checks login, enrolment and the previous-lesson / quiz lock, and only then signs a short-lived token (RS256, default 4 hours). A copied address stops working when it expires. Locked lessons never get an address.
+- **Player.** `HlsVideo` plays the stream in a normal `<video>` element with hls.js, so the 90 % watch rule and the quiz lock keep working (an iframe player would not report watch time).
+- **Limits.** Deleting a lesson or replacing its video does not delete the old video in Cloudflare; remove it in the Stream dashboard to stop paying for it. Cloudflare bills stored and delivered minutes only. The existing videos in Blob are not moved automatically: re-upload them in the editor.
 
 ## Access period and trainer profile
 

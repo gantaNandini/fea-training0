@@ -34,7 +34,25 @@ export function isHostedFile(ref: string | null | undefined): boolean {
   }
 }
 
+/**
+ * A video stored in Cloudflare Stream. The lesson keeps only `cfstream:<32-hex video id>`;
+ * the playable address is created on the server for each enrolled student (see lib/stream.ts).
+ */
+export const STREAM_PREFIX = 'cfstream:'
+const STREAM_UID = /^[a-f0-9]{32}$/i
+
+export const streamRef = (uid: string): string => `${STREAM_PREFIX}${uid}`
+
+export function streamUidOf(ref: string | null | undefined): string | null {
+  if (!ref || !ref.startsWith(STREAM_PREFIX)) return null
+  const uid = ref.slice(STREAM_PREFIX.length).trim()
+  return STREAM_UID.test(uid) ? uid.toLowerCase() : null
+}
+
+export const isStreamRef = (ref: string | null | undefined): boolean => streamUidOf(ref) !== null
+
 export function displayFileName(ref: string): string {
+  if (isStreamRef(ref)) return 'Cloudflare Stream video'
   const last = decodeURIComponent((ref.split('?')[0] ?? '').split('/').pop() ?? ref)
   // strip the random suffix Blob appends: name-AbC123xyz.ext -> name.ext
   return last.replace(/-[A-Za-z0-9]{20,}(\.[a-z0-9]+)?$/, '$1')

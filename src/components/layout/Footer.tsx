@@ -20,7 +20,7 @@ export function Footer({ settings }: { settings: SettingsMap }) {
       <div className="gradient-brand h-1" aria-hidden="true" />
       <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <Logo name={settings.company_name ?? ''} />
+          <Logo name={settings.company_name ?? ''} wrap />
           <p className="mt-3 max-w-xs text-sm text-muted-foreground">{settings.footer_blurb}</p>
           <p className="mt-4 text-sm text-muted-foreground">
             {messages.footer.language}: <span className="font-medium text-foreground">{messages.common.english}</span>

@@ -51,16 +51,16 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-export function Logo({ name, className, href = '/' }: { name: string; className?: string; href?: string }) {
+export function Logo({ name, className, href = '/', wrap = false }: { name: string; className?: string; href?: string; wrap?: boolean }) {
   const cleanName = name.replace(/^M\/s\.?\s*/i, '').trim()
   return (
     <Link
       href={href}
       aria-label={`${cleanName} — home`}
-      className={cn('inline-flex min-h-11 min-w-0 items-center gap-2.5 font-display tracking-tight md:max-w-sm lg:max-w-md xl:max-w-lg', className)}
+      className={cn('inline-flex min-h-11 min-w-0 items-center gap-2.5 font-display tracking-tight', wrap ? 'max-w-full' : 'md:max-w-sm lg:max-w-md xl:max-w-lg', className)}
     >
       <Image src="/brand/pecs-logo-mark.png" alt="" width={414} height={360} priority className="h-10 w-auto shrink-0 lg:h-12" />
-      <span className="hidden min-w-0 truncate text-lg font-extrabold leading-tight text-[#14285A] md:inline lg:text-xl">
+      <span className={cn('hidden min-w-0 text-lg font-extrabold leading-tight text-[#14285A] md:inline lg:text-xl', wrap ? 'break-words' : 'truncate')}>
         {cleanName}
       </span>
     </Link>

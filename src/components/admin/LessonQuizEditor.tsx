@@ -1,6 +1,7 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ClipboardCheck, Plus, Trash2, X } from 'lucide-react'
+import * as React from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ClipboardCheck, Plus, Trash2, X } from 'lucide-react'
 import { AInput, ATextarea, btn } from './ui'
 import { PASS_PERCENT_DEFAULT } from '@/lib/course-gating'
 
@@ -59,19 +60,33 @@ export function LessonQuizEditor({
 }) {
   const setQ = (i: number, fn: (q: QuizQuestionState) => QuizQuestionState) => onChange(questions.map((q, k) => (k === i ? fn(q) : q)))
   const total = questions.length
+  // Collapsed by default so the quiz never pushes the next lesson's video box out of sight.
+  // Only the view is collapsed: the questions stay in the form and are saved as before.
+  const [open, setOpen] = React.useState(false)
 
   return (
-    <div className="mt-3 rounded-md border border-teal-200 bg-teal-50/40 p-3" data-testid="lesson-quiz">
+    <div className="rounded-md border border-teal-200 border-l-4 border-l-teal-500 bg-teal-50/40 p-3" data-testid="lesson-quiz">
       <div className="flex flex-wrap items-center gap-2">
         <ClipboardCheck className="h-4 w-4 text-teal-700" aria-hidden="true" />
-        <span className="text-sm font-bold">Quiz after {label}</span>
+        <span className="text-sm font-bold">Step 2 · Quiz after this video <span className="font-normal text-slate-500">(optional)</span></span>
         <span className="text-xs text-slate-600">
           {total === 0
-            ? 'No quiz. Add questions and students must pass it (80%) before the next video opens.'
+            ? 'No quiz yet. If you add one, students must pass it (80%) before the next video opens.'
             : `${total} question${total === 1 ? '' : 's'} · pass mark 80% fixed · students need ${neededToPass(total)} of ${total} correct to unlock the next video`}
+        </span>
+        <span className="ml-auto flex gap-2">
+          {total === 0 ? (
+            <button type="button" className={btn('info', 'sm')} onClick={() => { onChange([newQuizQuestion()]); setOpen(true) }}><Plus className="h-4 w-4" aria-hidden="true" /> Add quiz</button>
+          ) : (
+            <button type="button" aria-expanded={open} className={btn('outline', 'sm')} onClick={() => setOpen((v) => !v)}>
+              {open ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
+              {open ? 'Hide quiz' : 'Show / edit quiz'}
+            </button>
+          )}
         </span>
       </div>
 
+      <div hidden={!open || total === 0}>
       {questions.map((q, i) => (
         <fieldset key={i} className="mt-3 space-y-2 rounded-md border border-slate-200 bg-white p-3">
           <legend className="px-1 text-xs font-bold text-slate-600">Question {i + 1}</legend>
@@ -97,6 +112,7 @@ export function LessonQuizEditor({
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={btn('info', 'sm')} onClick={() => onChange([...questions, newQuizQuestion()])}><Plus className="h-4 w-4" aria-hidden="true" /> Add question</button>
         {total > 0 ? <button type="button" className={btn('outline', 'sm')} onClick={() => { if (window.confirm('Remove the whole quiz for this section?')) onChange([]) }}>Remove quiz</button> : null}
+      </div>
       </div>
     </div>
   )

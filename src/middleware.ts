@@ -25,14 +25,14 @@ function csp(): string {
     .filter(Boolean)
   const directives = [
     `default-src 'self'`,
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com`,
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://www.youtube.com`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: https://lh3.googleusercontent.com ${imageDomains.join(' ')}`.trim(),
     `font-src 'self' data:`,
     `media-src 'self' blob: https://*.public.blob.vercel-storage.com https://*.cloudflarestream.com https://videodelivery.net`,
     `worker-src 'self' blob:`,
     `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://vercel.com https://*.public.blob.vercel-storage.com https://*.cloudflarestream.com https://videodelivery.net`,
-    `frame-src https://api.razorpay.com https://checkout.razorpay.com https://accounts.google.com https://*.public.blob.vercel-storage.com ${videoOrigins.join(' ')}`.trim(),
+    `frame-src https://api.razorpay.com https://checkout.razorpay.com https://accounts.google.com https://*.public.blob.vercel-storage.com https://www.youtube-nocookie.com ${videoOrigins.join(' ')}`.trim(),
     `form-action 'self' https://accounts.google.com`,
     `frame-ancestors 'none'`,
     `base-uri 'self'`,

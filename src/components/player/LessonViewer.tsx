@@ -3,6 +3,8 @@ import { Download, FileText, HelpCircle, PlayCircle } from 'lucide-react'
 import { messages } from '@/lib/messages'
 import { useVideoWatchTracking } from '@/hooks/useVideoWatchTracking'
 import { HlsVideo } from '@/components/player/HlsVideo'
+import { YouTubePlayer } from '@/components/player/YouTubePlayer'
+import { youtubeId } from '@/lib/video/youtube'
 
 export interface LessonUrlResponse {
   type: 'VIDEO' | 'DOCUMENT' | 'QUIZ'
@@ -32,7 +34,7 @@ export function LessonViewer({
 }) {
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
   // Only track videos we play in our own <video> element: hosted files and Cloudflare Stream (HLS).
-  // Embeds (YouTube / Vimeo) and placeholders would need the provider's API.
+  // YouTube has its own tracked player (YouTubePlayer); Vimeo embeds and placeholders are not tracked.
   const isHostedVideo =
     type === 'VIDEO' &&
     ((data.playback?.kind === 'file' && data.playback.media !== 'audio') || data.playback?.kind === 'hls')
@@ -62,6 +64,20 @@ export function LessonViewer({
             />
           )}
         </div>
+      )
+    }
+    // YouTube: our own wrapper, so the watch rule and lock work and the player stays plain (no suggestions, no end screen)
+    const ytId = data.playback?.kind === 'embed' ? youtubeId(data.playback.src) : null
+    if (ytId && lessonId) {
+      return (
+        <YouTubePlayer
+          videoId={ytId}
+          title={title}
+          lessonId={lessonId}
+          track
+          alreadyCompleted={alreadyCompleted}
+          onCompleted={onVideoCompleted}
+        />
       )
     }
     if (data.playback?.kind === 'embed' && data.playback.src) {

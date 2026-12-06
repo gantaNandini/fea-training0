@@ -3,9 +3,9 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowDown, ArrowUp, FileUp, ListPlus, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, FileUp, ListPlus, Paperclip, Plus, Trash2, Video } from 'lucide-react'
 import { MONTHS } from '@/lib/upcoming-months'
-import { AInput, ASelect, ATextarea, Card, FieldRow, btn } from './ui'
+import { AInput, ASelect, ATextarea, Card, FieldRow, StatusBadge, btn } from './ui'
 import { ImageField } from './ImageField'
 import { Tabs } from './Tabs'
 import { LessonQuizEditor, quizProblem, type QuizQuestionState } from './LessonQuizEditor'
@@ -220,36 +220,67 @@ export function CourseEditor({
           </div>
           <div className="space-y-2 p-3">
             {s.lessons.length === 0 ? <p className="text-sm text-slate-500">No lessons yet.</p> : null}
-            {s.lessons.map((l, li) => (
-              <div key={l.key} className="rounded-md border border-slate-200 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-6 text-sm text-slate-500">{li + 1}.</span>
-                  <AInput aria-label={`Lesson ${li + 1} title`} className="min-w-48 flex-1" value={l.title} onChange={(e) => setLesson(si, li, { title: e.target.value })} placeholder="Lesson title" />
-                  <ASelect aria-label="Lesson type" className="w-32" value={l.type} onChange={(e) => setLesson(si, li, { type: e.target.value as LessonState['type'] })}><option value="VIDEO">Video</option><option value="DOCUMENT">Document / file</option><option value="QUIZ">Quiz</option></ASelect>
-                  {l.type !== 'DOCUMENT' ? <AInput aria-label="Duration in minutes" type="number" min={0} step="any" inputMode="decimal" className="w-24" value={l.minutes} onChange={(e) => setLesson(si, li, { minutes: e.target.value })} title="Duration (minutes)" /> : null}
-                  <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="h-4 w-4" checked={l.isFreePreview} onChange={(e) => setLesson(si, li, { isFreePreview: e.target.checked })} /> Free preview</label>
-                  <button type="button" aria-label="Move lesson up" className={btn('outline', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: move(x.lessons, li, -1) }))}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
-                  <button type="button" aria-label="Move lesson down" className={btn('outline', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: move(x.lessons, li, 1) }))}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
-                  <button type="button" aria-label="Delete lesson" className={btn('danger', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: x.lessons.filter((_, i) => i !== li) }))}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
-                </div>
-                {l.type === 'VIDEO' ? (
-                  <div className="mt-2 space-y-2 text-sm">
-                    <AInput aria-label="Video URL" value={isHostedFile(l.videoUrl) || isStreamRef(l.videoUrl) ? '' : l.videoUrl} onChange={(e) => setLesson(si, li, { videoUrl: e.target.value })} placeholder="Paste a YouTube / Vimeo link — or upload a video file below" />
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className={`${btn('outline', 'sm')} cursor-pointer`}><FileUp className="h-4 w-4" aria-hidden="true" /> Upload video / audio file<input type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.m4a" className="sr-only" onChange={(e) => { void uploadAny(si, li, e.target.files?.[0], 'videoUrl'); e.target.value = '' }} /></label>
-                      <span className="text-slate-500">{uploading[`${si}-${li}`] !== undefined ? `Uploading… ${uploading[`${si}-${li}`]}%` : processing[`${si}-${li}`] ? 'Processing on Cloudflare… this takes a few minutes' : isStreamRef(l.videoUrl) ? 'Uploaded to Cloudflare Stream' : isHostedFile(l.videoUrl) ? `Uploaded: ${displayFileName(l.videoUrl)}` : 'No uploaded file'}</span>
+            {s.lessons.map((l, li) => {
+              const ukey = `${si}-${li}`
+              const busyUpload = uploading[ukey] !== undefined
+              const busyProcessing = !!processing[ukey]
+              const videoStatus = busyUpload ? { tone: 'blue' as const, text: `Uploading… ${uploading[ukey]}%` }
+                : busyProcessing ? { tone: 'blue' as const, text: 'Processing… a few minutes' }
+                : isStreamRef(l.videoUrl) || isHostedFile(l.videoUrl) ? { tone: 'green' as const, text: 'Video uploaded ✓' }
+                : l.videoUrl ? { tone: 'green' as const, text: 'Video link added ✓' }
+                : { tone: 'amber' as const, text: 'No video yet' }
+              const hasFile = !!l.fileUrl && !l.fileUrl.startsWith('placeholder:')
+              const fileStatus = busyUpload ? { tone: 'blue' as const, text: `Uploading… ${uploading[ukey]}%` }
+                : hasFile ? { tone: 'green' as const, text: 'File attached ✓' }
+                : { tone: 'amber' as const, text: 'No file yet' }
+              return (
+                <div key={l.key} className="overflow-hidden rounded-lg border border-slate-300 bg-white">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 p-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-bold text-white" aria-hidden="true">{li + 1}</span>
+                    <AInput aria-label={`Lesson ${li + 1} title`} className="min-w-48 flex-1" value={l.title} onChange={(e) => setLesson(si, li, { title: e.target.value })} placeholder="Lesson title" />
+                    <ASelect aria-label="Lesson type" className="w-32" value={l.type} onChange={(e) => setLesson(si, li, { type: e.target.value as LessonState['type'] })}><option value="VIDEO">Video</option><option value="DOCUMENT">Document / file</option><option value="QUIZ">Quiz</option></ASelect>
+                    {l.type !== 'DOCUMENT' ? <span className="flex items-center gap-1 text-xs text-slate-500"><AInput aria-label="Duration in minutes" type="number" min={0} step="any" inputMode="decimal" className="w-20" value={l.minutes} onChange={(e) => setLesson(si, li, { minutes: e.target.value })} title="Duration (minutes)" />min</span> : null}
+                    <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="h-4 w-4" checked={l.isFreePreview} onChange={(e) => setLesson(si, li, { isFreePreview: e.target.checked })} /> Free preview</label>
+                    <button type="button" aria-label="Move lesson up" className={btn('outline', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: move(x.lessons, li, -1) }))}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label="Move lesson down" className={btn('outline', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: move(x.lessons, li, 1) }))}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
+                    <button type="button" aria-label="Delete lesson" className={btn('danger', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: x.lessons.filter((_, i) => i !== li) }))}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                  </div>
+                  {l.type !== 'QUIZ' ? (
+                    <div className="space-y-3 p-3">
+                      {l.type === 'VIDEO' ? (
+                        <div className="rounded-md border border-indigo-200 bg-indigo-50/50 p-3 text-sm" data-testid="lesson-video">
+                          <div className="mb-2 flex flex-wrap items-center gap-2">
+                            <Video className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                            <span className="font-bold">Step 1 · Add the lesson video (or audio)</span>
+                            <StatusBadge tone={videoStatus.tone}>{videoStatus.text}</StatusBadge>
+                          </div>
+                          <AInput aria-label="Video URL" value={isHostedFile(l.videoUrl) || isStreamRef(l.videoUrl) ? '' : l.videoUrl} onChange={(e) => setLesson(si, li, { videoUrl: e.target.value })} placeholder="Paste a YouTube / Vimeo link here…" />
+                          <div className="mt-2 flex flex-wrap items-center gap-3">
+                            <span className="text-xs font-semibold uppercase text-slate-500">or</span>
+                            <label className={`${btn('outline', 'sm')} cursor-pointer bg-white`}><FileUp className="h-4 w-4" aria-hidden="true" /> Upload video / audio file<input type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.m4a" className="sr-only" onChange={(e) => { void uploadAny(si, li, e.target.files?.[0], 'videoUrl'); e.target.value = '' }} /></label>
+                            <span className="text-slate-500">{busyUpload ? `Uploading… ${uploading[ukey]}%` : busyProcessing ? 'Processing on Cloudflare… this takes a few minutes' : isStreamRef(l.videoUrl) ? 'Uploaded to Cloudflare Stream' : isHostedFile(l.videoUrl) ? `Uploaded: ${displayFileName(l.videoUrl)}` : 'No uploaded file'}</span>
+                          </div>
+                        </div>
+                      ) : null}
+                      {l.type === 'DOCUMENT' ? (
+                        <div className="rounded-md border border-indigo-200 bg-indigo-50/50 p-3 text-sm" data-testid="lesson-file">
+                          <div className="mb-2 flex flex-wrap items-center gap-2">
+                            <Paperclip className="h-4 w-4 text-indigo-700" aria-hidden="true" />
+                            <span className="font-bold">Attach the file</span>
+                            <StatusBadge tone={fileStatus.tone}>{fileStatus.text}</StatusBadge>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className={`${btn('outline', 'sm')} cursor-pointer bg-white`}><FileUp className="h-4 w-4" aria-hidden="true" /> Upload any file<input type="file" className="sr-only" onChange={(e) => { void uploadAny(si, li, e.target.files?.[0], 'fileUrl'); e.target.value = '' }} /></label>
+                            <span className="text-slate-500">{busyUpload ? `Uploading… ${uploading[ukey]}%` : hasFile ? `Uploaded: ${displayFileName(l.fileUrl)}` : 'No file yet (placeholder shown to students). Any type: PDF, Word, Excel, PowerPoint, video, audio, ANSYS Workbench (.wbpz / .zip), CAD, text…'}</span>
+                          </div>
+                        </div>
+                      ) : null}
+                      {l.type === 'VIDEO' ? <LessonQuizEditor label={l.title.trim() || `lesson ${li + 1}`} questions={l.quizQuestions} onChange={(next) => setLesson(si, li, { quizQuestions: next, quizDirty: true })} /> : null}
                     </div>
-                  </div>
-                ) : null}
-                {l.type === 'VIDEO' ? <LessonQuizEditor label={l.title.trim() || `lesson ${li + 1}`} questions={l.quizQuestions} onChange={(next) => setLesson(si, li, { quizQuestions: next, quizDirty: true })} /> : null}
-                {l.type === 'DOCUMENT' ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                    <label className={`${btn('outline', 'sm')} cursor-pointer`}><FileUp className="h-4 w-4" aria-hidden="true" /> Upload any file<input type="file" className="sr-only" onChange={(e) => { void uploadAny(si, li, e.target.files?.[0], 'fileUrl'); e.target.value = '' }} /></label>
-                    <span className="text-slate-500">{uploading[`${si}-${li}`] !== undefined ? `Uploading… ${uploading[`${si}-${li}`]}%` : l.fileUrl && !l.fileUrl.startsWith('placeholder:') ? `Uploaded: ${displayFileName(l.fileUrl)}` : 'No file yet (placeholder shown to students). Any type: PDF, Word, Excel, PowerPoint, video, audio, ANSYS Workbench (.wbpz / .zip), CAD, text…'}</span>
-                  </div>
-                ) : null}
-              </div>
-            ))}
+                  ) : null}
+                </div>
+              )
+            })}
             <div className="flex flex-wrap items-start gap-3 pt-2">
               <button type="button" className={btn('outline', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: [...x.lessons, newLesson(`Lesson ${x.lessons.length + 1}`)] }))}><Plus className="h-4 w-4" aria-hidden="true" /> Add lesson</button>
               <details className="flex-1 text-sm">

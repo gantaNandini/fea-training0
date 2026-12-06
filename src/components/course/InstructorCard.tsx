@@ -6,12 +6,15 @@ import { Linkedin, Globe, Twitter } from 'lucide-react'
 import type { InstructorDTO } from '@/lib/types'
 import { PlaceholderArt } from '@/components/shared/PlaceholderArt'
 import { messages } from '@/lib/messages'
+import { BioText } from '@/components/shared/BioText'
+import { parseBio, plainBio } from '@/lib/bio-format'
 
 /** Instructor card with computed aggregates and an expandable bio (REQ-096). */
 export function InstructorCard({ instructor, link = true }: { instructor: InstructorDTO; link?: boolean }) {
   const [open, setOpen] = React.useState(false)
   const bio = instructor.bio ?? ''
   const long = bio.length > 220
+  const blocks = parseBio(bio)
   return (
     <div className="flex flex-col gap-5 sm:flex-row" data-testid="instructor-card">
       <span className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-muted">
@@ -53,7 +56,11 @@ export function InstructorCard({ instructor, link = true }: { instructor: Instru
           </li>
         </ul>
         {bio ? (
-          <p className={`mt-3 text-sm ${open || !long ? '' : 'line-clamp-3'}`}>{bio}</p>
+          open || !long ? (
+            <BioText blocks={blocks} className="mt-3 text-sm" />
+          ) : (
+            <p className="mt-3 line-clamp-3 text-sm">{plainBio(bio)}</p>
+          )
         ) : null}
         {long ? (
           <button

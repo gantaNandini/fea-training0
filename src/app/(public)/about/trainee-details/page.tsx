@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { db } from '@/lib/db'
 import { sanitizeRichText } from '@/lib/utils/sanitize'
+import { BioText } from '@/components/shared/BioText'
+import { looksLikeHtml, parseBio } from '@/lib/bio-format'
 import { PlaceholderArt } from '@/components/shared/PlaceholderArt'
 import { buildMetadata } from '@/lib/utils/seo'
 
@@ -53,7 +55,8 @@ export default async function TraineeDetailsPage() {
         // Cast to allow optional fields added by migration (graceful if not yet applied)
         const fb = (ip as { socialFacebook?: string | null } | null)?.socialFacebook
         const yt = (ip as { socialYoutube?: string | null } | null)?.socialYoutube
-        const bioHtml = ip?.bio ? sanitizeRichText(ip.bio) : null
+        const bioHtml = ip?.bio && looksLikeHtml(ip.bio) ? sanitizeRichText(ip.bio) : null
+        const bioBlocks = ip?.bio && !bioHtml ? parseBio(ip.bio) : []
 
         return (
           <article
@@ -112,6 +115,8 @@ export default async function TraineeDetailsPage() {
                   className="prose-content mt-6 max-w-none"
                   dangerouslySetInnerHTML={{ __html: bioHtml }}
                 />
+              ) : bioBlocks.length > 0 ? (
+                <BioText blocks={bioBlocks} className="prose-content mt-6 max-w-none text-sm" />
               ) : null}
             </div>
           </article>

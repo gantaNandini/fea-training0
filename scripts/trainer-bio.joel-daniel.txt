@@ -1,0 +1,46 @@
+Dr. Joel Daniel, M.Tech., Ph.D., MISTE, MIE, MIPE, is a senior engineering professional, Subject Matter Expert (SME), researcher and technical instructor with over 20 years of experience in finite element analysis, structural integrity, rotordynamics, fatigue and fracture mechanics, and advanced engineering simulations.
+
+His industrial expertise spans aerospace engines, gas turbines, steam turbines, compressors, pumps, pressure vessels and oil and gas equipment. His professional responsibilities include engineering methodology development, technical report review and approval, design assurance, technical signatory responsibilities and engineering competency development.
+
+**Technical Expertise**
+
+- Linear and nonlinear structural analysis.
+- Structural dynamics, vibration and high-cycle fatigue.
+- Lateral and torsional rotordynamics.
+- Hydrodynamic journal bearings, seals and dampers.
+- Fatigue, fracture mechanics and damage tolerance.
+- API 579-1 / ASME FFS-1 Fitness-for-Service assessment.
+- ASME Section VIII Division 2 – Design by Analysis.
+- Stress concentration factors and advanced stress analysis.
+- Remaining-life assessment and structural integrity evaluation.
+
+**Engineering Software Development**
+
+He has developed specialized engineering software and computational tools integrating theoretical engineering methodologies, numerical algorithms, Python programming and AI-assisted code verification.
+
+His recent software development initiatives include:
+
+- Integrated rotordynamics software covering lateral and torsional vibration, critical speeds, stability, forced response and transient analysis.
+- Hydrodynamic bearing solvers covering plain, multilobe and pressure-dam journal bearings.
+- Fracture mechanics software based on API 579-1 / ASME FFS-1 Part 9, including Failure Assessment Diagrams, stress intensity factors, fatigue crack growth and remaining-life calculations.
+- Engineering assessment tools based on ASME Section VIII Division 2.
+- Stress concentration factor software integrating analytical and finite element methodologies.
+- Automated engineering calculations, graphical visualization and technical report generation.
+
+His rotordynamics development work includes validation against more than 100 benchmark problems, with deviations below 2% reported for selected validated cases. Selected hydrodynamic bearing benchmarks have demonstrated agreement within 5% against established engineering software.
+
+**Technical Leadership and Competency Development**
+
+He has extensive experience in technical mentoring, engineering methodology development, technical governance, competency assessment and structured signatory development programs. His approach integrates theoretical knowledge, practical engineering execution, independent verification, technical review and engineering judgment.
+
+**Research and Academic Contributions**
+
+He actively contributes to engineering research, technical publications, postgraduate research guidance and professional development programs. His research interests include rotordynamics, hydrodynamic bearings, fatigue and fracture mechanics, structural integrity and advanced computational engineering methodologies.
+
+**Training Philosophy**
+
+His training programs are designed to bridge the gap between academic engineering knowledge and actual industrial requirements. Rather than focusing exclusively on software operation, the courses emphasize engineering fundamentals, theoretical calculations, numerical methodologies, code interpretation, finite element modelling, benchmark validation and critical interpretation of results.
+
+The training methodology incorporates worked numerical examples, interactive engineering calculators, technical animations, computational tools and practical industrial case studies.
+
+His objective is to develop independent engineering professionals capable of selecting appropriate analysis methodologies, verifying computational results and making technically sound engineering decisions.

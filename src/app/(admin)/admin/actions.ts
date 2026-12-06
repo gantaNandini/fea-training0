@@ -422,9 +422,11 @@ export async function saveInstructorProfile(input: {
   try {
     const me = await assertAdmin()
     const v = (s: string | undefined) => (s?.trim() ? s.trim().slice(0, 500) : null)
+    // a trainer's biography is longer than the other short fields (the column is Text)
+    const longText = (s: string | undefined) => (s?.trim() ? s.trim().slice(0, 8000) : null)
     const profileData = {
       title: v(input.title),
-      bio: v(input.bio),
+      bio: longText(input.bio),
       socialLinkedIn: v(input.linkedin),
       socialTwitter: v(input.twitter),
       socialWebsite: v(input.website),

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, Award, Building2, CalendarDays, FileText, Rocket } from 'lucide-react'
 
 const TILES = [
-  { href: '/upcoming-courses', Icon: Rocket, title: 'Upcoming courses', body: 'New courses and the next batches.' },
+  { href: '/upcoming-courses', Icon: Rocket, title: 'E-learning', body: 'New courses and the next batches.' },
   { href: '/events', Icon: CalendarDays, title: 'Events', body: 'Workshops and webinars.' },
   { href: '/fees', Icon: FileText, title: 'Syllabus', body: 'Course duration and syllabus PDFs.' },
   { href: '/corporate-training', Icon: Building2, title: 'Corporate training', body: 'Training programmes for engineering teams.' },

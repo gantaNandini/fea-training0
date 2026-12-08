@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils/cn'
 
 export const MAIN_LINKS: { href: string; label: string }[] = [
   { href: '/', label: 'Home' },
-  { href: '/upcoming-courses', label: 'Upcoming courses' },
+  { href: '/upcoming-courses', label: 'E-learning' },
   { href: '/events', label: 'Events' },
   { href: '/fees', label: 'Syllabus' },
   { href: '/corporate-training', label: 'Corporate training' },

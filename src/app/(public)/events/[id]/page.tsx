@@ -38,7 +38,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
-      <PageHero title={e.title} subtitle={e.summary ?? undefined} crumb={e.kind === 'BATCH' ? 'Upcoming courses' : 'Events'} />
+      <PageHero title={e.title} subtitle={e.summary ?? undefined} crumb={e.kind === 'BATCH' ? 'E-learning' : 'Events'} />
       <div className="container-page grid gap-10 py-10 md:py-14 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-8">
           {e.image ? (
@@ -100,7 +100,7 @@ export default async function EventPage({ params }: Props) {
             <p className="text-sm font-semibold text-red-600 dark:text-red-400">This event is fully booked.</p>
           ) : null}
           {!upcoming ? <p className="text-sm text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended.</p> : null}
-          <ButtonLink href={parentHref} variant="outline" className="w-full">Back to {e.kind === 'BATCH' ? 'upcoming courses' : 'events'}</ButtonLink>
+          <ButtonLink href={parentHref} variant="outline" className="w-full">Back to {e.kind === 'BATCH' ? 'e-learning' : 'events'}</ButtonLink>
         </aside>
       </div>
     </>

@@ -8,8 +8,8 @@ import { buildMetadata } from '@/lib/utils/seo'
 import { messages } from '@/lib/messages'
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Upcoming courses',
-  description: 'New courses coming soon.',
+  title: 'E-learning',
+  description: 'New e-learning courses coming soon.',
   path: '/upcoming-courses',
 })
 
@@ -66,7 +66,7 @@ export default async function UpcomingCoursesPage() {
 
   return (
     <>
-      <PageHero title="Upcoming courses" subtitle="New courses we are launching soon." />
+      <PageHero title="E-learning" subtitle="New e-learning courses we are launching soon." />
       <div className="container-page py-10 md:py-14">
         {courses.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -75,7 +75,7 @@ export default async function UpcomingCoursesPage() {
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground">No upcoming courses at the moment. Check back soon.</p>
+          <p className="text-muted-foreground">No e-learning courses are scheduled at the moment. Check back soon.</p>
         )}
       </div>
     </>

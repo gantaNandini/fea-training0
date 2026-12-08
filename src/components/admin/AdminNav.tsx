@@ -79,6 +79,7 @@ function tree(): Branch[] {
         { label: 'Social login', href: '/admin/settings/social-login' },
         { label: 'About', href: '/admin/settings/about' },
         { label: 'Home page setting', href: '/admin/settings/home' },
+        { label: 'Corporate training page', href: '/admin/corporate-training' },
       ],
     },
     { label: 'Manage profile', icon: <User className={I} />, href: '/admin/profile' },

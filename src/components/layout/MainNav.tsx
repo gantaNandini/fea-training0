@@ -12,7 +12,6 @@ export const MAIN_LINKS: { href: string; label: string }[] = [
   { href: '/events', label: 'Events' },
   { href: '/fees', label: 'Syllabus' },
   { href: '/corporate-training', label: 'Corporate training' },
-  { href: '/consultancy', label: 'Consultancy' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ]

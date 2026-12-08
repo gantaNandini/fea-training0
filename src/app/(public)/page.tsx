@@ -5,7 +5,6 @@ import { HeroSlider } from '@/components/home/HeroSlider'
 import { ValueStrip } from '@/components/home/ValueStrip'
 import { TopCourses } from '@/components/home/TopCourses'
 import { ExploreTiles } from '@/components/home/ExploreTiles'
-import { ConsultancyHighlights } from '@/components/home/UpcomingActivities'
 import { ComingUpStrip } from '@/components/home/ComingUpStrip'
 import { StatsBlock } from '@/components/home/StatsBlock'
 import { TestimonialsBlock } from '@/components/home/TestimonialsBlock'
@@ -34,7 +33,6 @@ export default async function HomePage() {
       <ComingUpStrip />
       <TopCourses />
       <ExploreTiles />
-      <ConsultancyHighlights />
       <StatsBlock />
       <TestimonialsBlock />
       <CtaBand />

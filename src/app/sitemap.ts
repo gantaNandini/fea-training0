@@ -9,7 +9,6 @@ const STATIC_PAGES = [
   '/courses',
   '/upcoming-courses',
   '/events',
-  '/consultancy',
   '/corporate-training',
   '/featured-programme',
   '/instructors',

@@ -1,12 +1,11 @@
 import Link from 'next/link'
-import { ArrowRight, Award, Building2, CalendarDays, FileText, Rocket, Wrench } from 'lucide-react'
+import { ArrowRight, Award, Building2, CalendarDays, FileText, Rocket } from 'lucide-react'
 
 const TILES = [
   { href: '/upcoming-courses', Icon: Rocket, title: 'Upcoming courses', body: 'New courses and the next batches.' },
   { href: '/events', Icon: CalendarDays, title: 'Events', body: 'Workshops and webinars.' },
   { href: '/fees', Icon: FileText, title: 'Syllabus', body: 'Course duration and syllabus PDFs.' },
   { href: '/corporate-training', Icon: Building2, title: 'Corporate training', body: 'Training programmes for engineering teams.' },
-  { href: '/consultancy', Icon: Wrench, title: 'Consultancy', body: 'FEA and fitness-for-service projects.' },
   { href: '/fees#certificate', Icon: Award, title: 'Certificates', body: 'Earn a verifiable certificate.' },
 ]
 

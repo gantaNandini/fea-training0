@@ -56,7 +56,7 @@ export function CourseEditor({
   const set = <K extends keyof CourseState>(key: K, v: CourseState[K]) => setC((p) => ({ ...p, [key]: v }))
   const text = (key: keyof CourseState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value as never)
 
-  const setSection = (si: number, fn: (s: SectionState) => SectionState) => set('sections', c.sections.map((s, i) => (i === si ? fn(s) : s)))
+  const setSection = (si: number, fn: (s: SectionState) => SectionState) => setC((p) => ({ ...p, sections: p.sections.map((s, i) => (i === si ? fn(s) : s)) }))
   const setLesson = (si: number, li: number, patch: Partial<LessonState>) =>
     setSection(si, (s) => ({ ...s, lessons: s.lessons.map((l, i) => (i === li ? { ...l, ...patch } : l)) }))
 

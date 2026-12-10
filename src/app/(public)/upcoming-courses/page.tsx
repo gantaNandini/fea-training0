@@ -3,13 +3,14 @@ import Link from 'next/link'
 import { Clock } from 'lucide-react'
 import { PageHero } from '@/components/shared/PageHero'
 import { PlaceholderArt } from '@/components/shared/PlaceholderArt'
-import { getUpcomingCourses, type UpcomingCourseDTO } from '@/lib/data/events'
+import { getAllEvents, getUpcomingCourses, type UpcomingCourseDTO } from '@/lib/data/events'
+import { fmtRange, isUpcoming, type EventDTO } from '@/lib/events'
 import { buildMetadata } from '@/lib/utils/seo'
 import { messages } from '@/lib/messages'
 
 export const metadata: Metadata = buildMetadata({
   title: 'E-learning',
-  description: 'New e-learning courses coming soon.',
+  description: 'Upcoming e-learning sessions and new e-learning courses.',
   path: '/upcoming-courses',
 })
 
@@ -18,6 +19,39 @@ const levelLabel = {
   INTERMEDIATE: messages.course.levelIntermediate,
   ADVANCED: messages.course.levelAdvanced,
 } as const
+
+/** Day, month and year of a date in India time, for the date tile. */
+function tileParts(iso: string) {
+  const d = new Date(iso)
+  const opts = { timeZone: 'Asia/Kolkata' } as const
+  return {
+    day: d.toLocaleDateString('en-GB', { ...opts, day: 'numeric' }),
+    month: d.toLocaleDateString('en-GB', { ...opts, month: 'short' }),
+    year: d.toLocaleDateString('en-GB', { ...opts, year: 'numeric' }),
+  }
+}
+
+function SessionTile({ e }: { e: EventDTO }) {
+  const t = tileParts(e.startsAt)
+  return (
+    <article className="reveal card-lift flex overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex w-24 shrink-0 flex-col items-center justify-center bg-plum-700 px-2 py-4 text-white" aria-hidden="true">
+        <span className="font-display text-4xl font-bold leading-none">{t.day}</span>
+        <span className="mt-1 text-lg font-semibold">{t.month}</span>
+        <span className="text-xs">{t.year}</span>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+        <h3 className="font-display text-base font-bold leading-snug">
+          <Link href={'/events/' + e.id} className="hover:text-link">
+            {e.title}
+          </Link>
+        </h3>
+        <p className="text-sm text-muted-foreground">{fmtRange(e.startsAt, e.endsAt)}</p>
+        <span className="mt-auto inline-flex w-fit rounded-sm bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">E-learning</span>
+      </div>
+    </article>
+  )
+}
 
 function CourseCard({ c }: { c: UpcomingCourseDTO }) {
   return (
@@ -36,7 +70,7 @@ function CourseCard({ c }: { c: UpcomingCourseDTO }) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="font-display text-lg font-bold leading-snug">
-          <Link href={`/courses/${c.slug}`} className="hover:text-link">
+          <Link href={'/courses/' + c.slug} className="hover:text-link">
             {c.title}
           </Link>
         </h3>
@@ -51,7 +85,7 @@ function CourseCard({ c }: { c: UpcomingCourseDTO }) {
         </p>
         <p className="line-clamp-3 text-sm">{c.shortDescription}</p>
         <Link
-          href={`/courses/${c.slug}`}
+          href={'/courses/' + c.slug}
           className="mt-auto inline-flex min-h-11 items-center font-semibold text-link underline-offset-4 hover:underline"
         >
           View details
@@ -62,21 +96,36 @@ function CourseCard({ c }: { c: UpcomingCourseDTO }) {
 }
 
 export default async function UpcomingCoursesPage() {
-  const courses = await getUpcomingCourses()
+  const [courses, events] = await Promise.all([getUpcomingCourses(), getAllEvents()])
+  const sessions = events.filter((e) => e.kind === 'BATCH' && isUpcoming(e))
 
   return (
     <>
-      <PageHero title="E-learning" subtitle="New e-learning courses we are launching soon." />
-      <div className="container-page py-10 md:py-14">
+      <PageHero title="E-learning" subtitle="Upcoming e-learning sessions and new courses." />
+      <div className="container-page space-y-12 py-10 md:py-14">
+        {sessions.length > 0 ? (
+          <section aria-labelledby="sessions-heading">
+            <h2 id="sessions-heading" className="mb-6 text-2xl">Upcoming sessions</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sessions.map((e) => (
+                <SessionTile key={e.id} e={e} />
+              ))}
+            </div>
+          </section>
+        ) : null}
         {courses.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c) => (
-              <CourseCard key={c.id} c={c} />
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground">No e-learning courses are scheduled at the moment. Check back soon.</p>
-        )}
+          <section aria-labelledby="courses-heading">
+            {sessions.length > 0 ? <h2 id="courses-heading" className="mb-6 text-2xl">Courses coming soon</h2> : null}
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {courses.map((c) => (
+                <CourseCard key={c.id} c={c} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        {sessions.length === 0 && courses.length === 0 ? (
+          <p className="text-muted-foreground">No e-learning sessions are scheduled at the moment. Check back soon.</p>
+        ) : null}
       </div>
     </>
   )

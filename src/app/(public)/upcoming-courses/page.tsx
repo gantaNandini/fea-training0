@@ -96,7 +96,9 @@ function CourseCard({ c }: { c: UpcomingCourseDTO }) {
 }
 
 export default async function UpcomingCoursesPage() {
-  const [courses, events] = await Promise.all([getUpcomingCourses(), getAllEvents()])
+  const [allCourses, events] = await Promise.all([getUpcomingCourses(), getAllEvents()])
+  // Cards are shown only for courses that have their own picture. The dated sessions above list every course.
+  const courses = allCourses.filter((c) => Boolean(c.thumbnail))
   const sessions = events.filter((e) => e.kind === 'BATCH' && isUpcoming(e))
 
   return (

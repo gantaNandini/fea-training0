@@ -35,7 +35,7 @@ function SessionTile({ e }: { e: EventDTO }) {
   const t = tileParts(e.startsAt)
   return (
     <article className="reveal flex min-h-[9.5rem] overflow-hidden border border-border bg-card">
-      <div className="flex w-28 shrink-0 flex-col items-center justify-center bg-plum-900 px-2 py-4 text-white" aria-hidden="true">
+      <div className="flex w-28 shrink-0 flex-col items-center justify-center bg-plum-700 px-2 py-4 text-white" aria-hidden="true">
         <span className="font-display text-5xl font-bold leading-none">{t.day}</span>
         <span className="mt-2 text-xl font-semibold">{t.month}</span>
         <span className="text-sm">{t.year}</span>
@@ -47,7 +47,7 @@ function SessionTile({ e }: { e: EventDTO }) {
             {e.title}
           </Link>
         </h3>
-        <p className="bg-slate-500 px-4 py-2 text-sm font-medium text-white">E-learning</p>
+        <p className="bg-plum-600 px-4 py-2 text-sm font-medium text-white">E-learning</p>
       </div>
     </article>
   )

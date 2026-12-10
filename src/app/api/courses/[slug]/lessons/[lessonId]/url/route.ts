@@ -5,7 +5,8 @@ import { assertLessonAccess } from '@/lib/progress-service'
 import { videoProvider } from '@/lib/video'
 import { storage } from '@/lib/storage'
 import { isPlaceholder } from '@/lib/placeholder'
-import { displayFileName, fileKindOf, isHostedFile, isStreamRef, streamUidOf } from '@/lib/lesson-file'
+import { displayFileName, fileKindOf, isHostedFile, isStreamRef, r2KeyOf, streamUidOf } from '@/lib/lesson-file'
+import { R2_PLAYBACK_TTL_SECONDS, r2Config, signedObjectUrl } from '@/lib/r2'
 import { manifestUrl, resolveStreamHost, signStreamToken, streamConfig } from '@/lib/stream'
 
 export const dynamic = 'force-dynamic'
@@ -45,6 +46,18 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string; 
       const { token, exp } = signStreamToken(uid, { keyId: cfg.keyId, signingKey: cfg.signingKey, ttlSeconds: cfg.tokenTtlSeconds })
       const host = await resolveStreamHost(cfg, uid)
       return ok({ type: 'VIDEO', playback: { kind: 'hls', src: manifestUrl(host, token) }, expiresAt: exp })
+    }
+    // a video in the private R2 bucket: the address is signed here, only after the checks above passed
+    const r2Key = r2KeyOf(access.videoUrl)
+    if (r2Key) {
+      const cfg = r2Config()
+      if (!cfg) return fail('NOT_CONFIGURED', 'Video playback is not set up yet. Please try again later.', 503)
+      return ok({
+        type: 'VIDEO',
+        playback: { kind: 'file', src: signedObjectUrl(cfg, 'GET', r2Key, R2_PLAYBACK_TTL_SECONDS), media: fileKindOf(r2Key) === 'audio' ? 'audio' : 'video' },
+        fileName: displayFileName(access.videoUrl as string),
+        expiresAt: Math.floor(Date.now() / 1000) + R2_PLAYBACK_TTL_SECONDS,
+      })
     }
     // an uploaded video/audio file (not a YouTube/Vimeo link)
     if (isHostedFile(access.videoUrl)) {

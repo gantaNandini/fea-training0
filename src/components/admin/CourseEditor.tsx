@@ -11,7 +11,7 @@ import { Tabs } from './Tabs'
 import { LessonQuizEditor, quizProblem, type QuizQuestionState } from './LessonQuizEditor'
 import { saveCourse } from '@/app/(admin)/admin/actions'
 import { uploadLessonFile, waitForStreamReady } from '@/lib/admin/upload-client'
-import { displayFileName, isHostedFile, isStreamRef } from '@/lib/lesson-file'
+import { displayFileName, isHostedFile, isR2Ref, isStreamRef } from '@/lib/lesson-file'
 
 export interface LessonState { key: string; id?: string; title: string; type: 'VIDEO' | 'DOCUMENT' | 'QUIZ'; minutes: string; isFreePreview: boolean; videoUrl: string; fileUrl: string; quizQuestions: QuizQuestionState[]; quizDirty: boolean }
 export interface SectionState { key: string; id?: string; title: string; lessons: LessonState[] }
@@ -73,6 +73,7 @@ export function CourseEditor({
     if ('ref' in res) {
       setLesson(si, li, field === 'fileUrl' ? { fileUrl: res.ref } : { videoUrl: res.ref })
       toast.success(`${file.name} uploaded. Remember to save the course.`)
+      if (field === 'videoUrl' && res.durationSeconds) setLesson(si, li, { minutes: String(Math.max(1, Math.ceil(res.durationSeconds / 60))) })
       if (isStreamRef(res.ref)) {
         // Cloudflare encodes the video for a few minutes; fill in the lesson length when it is ready
         setProcessing((p) => ({ ...p, [k]: true }))
@@ -254,11 +255,11 @@ export function CourseEditor({
                             <span className="font-bold">Step 1 · Add the lesson video (or audio)</span>
                             <StatusBadge tone={videoStatus.tone}>{videoStatus.text}</StatusBadge>
                           </div>
-                          <AInput aria-label="Video URL" value={isHostedFile(l.videoUrl) || isStreamRef(l.videoUrl) ? '' : l.videoUrl} onChange={(e) => setLesson(si, li, { videoUrl: e.target.value })} placeholder="Paste a YouTube / Vimeo link here…" />
+                          <AInput aria-label="Video URL" value={isHostedFile(l.videoUrl) || isStreamRef(l.videoUrl) || isR2Ref(l.videoUrl) ? '' : l.videoUrl} onChange={(e) => setLesson(si, li, { videoUrl: e.target.value })} placeholder="Paste a YouTube / Vimeo link here…" />
                           <div className="mt-2 flex flex-wrap items-center gap-3">
                             <span className="text-xs font-semibold uppercase text-slate-500">or</span>
                             <label className={`${btn('outline', 'sm')} cursor-pointer bg-white`}><FileUp className="h-4 w-4" aria-hidden="true" /> Upload video / audio file<input type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.m4a" className="sr-only" onChange={(e) => { void uploadAny(si, li, e.target.files?.[0], 'videoUrl'); e.target.value = '' }} /></label>
-                            <span className="text-slate-500">{busyUpload ? `Uploading… ${uploading[ukey]}%` : busyProcessing ? 'Processing on Cloudflare… this takes a few minutes' : isStreamRef(l.videoUrl) ? 'Uploaded to Cloudflare Stream' : isHostedFile(l.videoUrl) ? `Uploaded: ${displayFileName(l.videoUrl)}` : 'No uploaded file'}</span>
+                            <span className="text-slate-500">{busyUpload ? `Uploading… ${uploading[ukey]}%` : busyProcessing ? 'Processing on Cloudflare… this takes a few minutes' : isStreamRef(l.videoUrl) ? 'Uploaded to Cloudflare Stream' : isR2Ref(l.videoUrl) ? `Uploaded to video storage: ${displayFileName(l.videoUrl)}` : isHostedFile(l.videoUrl) ? `Uploaded: ${displayFileName(l.videoUrl)}` : 'No uploaded file'}</span>
                           </div>
                         </div>
                       ) : null}

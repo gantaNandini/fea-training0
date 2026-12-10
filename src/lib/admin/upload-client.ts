@@ -5,6 +5,67 @@ import { streamRef } from '@/lib/lesson-file'
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi)$/i
 const isVideoFile = (f: File) => f.type.startsWith('video/') || VIDEO_EXT.test(f.name)
 
+const MEDIA_EXT = /\.(mp4|mov|m4v|webm|mkv|avi|mp3|wav|m4a|ogg|aac)$/i
+const isMediaFile = (f: File) => isVideoFile(f) || f.type.startsWith('audio/') || MEDIA_EXT.test(f.name)
+
+async function r2Enabled(): Promise<boolean> {
+  try {
+    const r = await fetch('/api/admin/upload/r2', { cache: 'no-store' })
+    return r.ok && ((await r.json()) as { enabled?: boolean }).enabled === true
+  } catch {
+    return false
+  }
+}
+
+/** Length of a video / audio file in seconds, read by the browser itself (null when it can not tell). */
+function readDurationSeconds(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const el = document.createElement(file.type.startsWith('audio/') ? 'audio' : 'video')
+    const done = (v: number | null) => {
+      URL.revokeObjectURL(url)
+      resolve(v)
+    }
+    el.preload = 'metadata'
+    el.onloadedmetadata = () => done(Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : null)
+    el.onerror = () => done(null)
+    setTimeout(() => done(null), 15_000)
+    el.src = url
+  })
+}
+
+/** Straight browser -> R2 upload with a short-lived signed address from our server. Any size up to 5 GB. */
+async function uploadToR2(file: File, onProgress?: (percent: number) => void): Promise<{ ref: string; durationSeconds: number | null } | { error: string }> {
+  let start: Response
+  try {
+    start = await fetch('/api/admin/upload/r2', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: file.name, size: file.size, type: file.type }),
+    })
+  } catch {
+    return { error: 'Network error. Please try again.' }
+  }
+  const info = (await start.json().catch(() => ({}))) as { ref?: string; uploadUrl?: string; error?: { message?: string } }
+  if (!start.ok || !info.ref || !info.uploadUrl) return { error: info.error?.message ?? 'Could not start the upload.' }
+
+  const duration = readDurationSeconds(file)
+  const uploadUrl = info.uploadUrl
+  const sent = await new Promise<string | null>((resolve) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', uploadUrl)
+    xhr.setRequestHeader('Content-Type', file.type || 'video/mp4')
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
+    }
+    xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300 ? null : `Upload was refused (${xhr.status}). Check the R2 keys in Vercel and the CORS rule on the bucket.`)
+    xhr.onerror = () => resolve('The upload was blocked. The bucket needs a CORS rule that allows this website (ask the developer).')
+    xhr.send(file)
+  })
+  if (sent) return { error: sent }
+  return { ref: info.ref, durationSeconds: await duration }
+}
+
 async function streamEnabled(): Promise<boolean> {
   try {
     const r = await fetch('/api/admin/upload/stream', { cache: 'no-store' })
@@ -59,15 +120,16 @@ export async function waitForStreamReady(
 }
 
 /**
- * Browser-side upload of ANY file for a lesson. Videos for a video lesson go to Cloudflare Stream when
- * it is set up; everything else prefers direct-to-Blob-storage (no size or type limit, bypasses the
+ * Browser-side upload of ANY file for a lesson. Videos for a video lesson go to the private R2 bucket when it
+ * is set up (else Cloudflare Stream when that is set up); everything else prefers direct-to-Blob-storage (no size or type limit, bypasses the
  * serverless body limit) and falls back to the server route for local development.
  */
 export async function uploadLessonFile(
   file: File,
   onProgress?: (percent: number) => void,
   opts: { video?: boolean } = {},
-): Promise<{ ref: string } | { error: string }> {
+): Promise<{ ref: string; durationSeconds?: number | null } | { error: string }> {
+  if (opts.video && isMediaFile(file) && (await r2Enabled())) return uploadToR2(file, onProgress)
   if (opts.video && isVideoFile(file) && (await streamEnabled())) return uploadToStream(file, onProgress)
 
   let blobEnabled = false

@@ -12,7 +12,7 @@ export function DummyScheduleButton() {
   const [busy, setBusy] = React.useState(false)
 
   async function run() {
-    if (!window.confirm('Add placeholder dates for E-learning (2nd and 4th Thursday and Friday, Feb to Dec 2027)?')) return
+    if (!window.confirm('Give every course its own placeholder date (2nd and 4th Thursday and Friday, from Feb 2027)?')) return
     setBusy(true)
     const res = await addDummyElearningSchedule()
     setBusy(false)

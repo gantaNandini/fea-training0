@@ -21,7 +21,7 @@ export default async function EventsAdminPage() {
         </p>
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-slate-50 p-3">
           <DummyScheduleButton />
-          <span className="text-xs text-slate-600">Adds the 2nd and 4th Thursday and Friday of every month, Feb to Dec 2027. You can edit or delete any date below.</span>
+          <span className="text-xs text-slate-600">Gives every course its own date: the 2nd and 4th Thursday and Friday of each month, from Feb 2027. You can edit or delete any date below.</span>
         </div>
         <RecordManager model="event" records={records} />
       </Card>

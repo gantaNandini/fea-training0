@@ -6,9 +6,9 @@ import { assertAdmin, errorResult, type ActionResult } from '@/lib/admin/guard'
 import { dummySchedule } from '@/lib/elearning-schedule'
 
 /**
- * Adds placeholder E-learning dates (2nd and 4th Thursday-Friday, Feb to Dec 2027), using the
- * existing courses in turn. Safe to click twice: a date that already exists is not added again.
- * Every date can be edited or deleted afterwards in the list below the button.
+ * Gives every course its own placeholder E-learning date (2nd and 4th Thursday-Friday of each month,
+ * starting Feb 2027). A course that already has a date is skipped and a taken date is not used twice,
+ * so it is safe to click twice. Every date can be edited or deleted afterwards in the list below the button.
  */
 export async function addDummyElearningSchedule(): Promise<ActionResult<{ added: number }>> {
   try {
@@ -20,20 +20,28 @@ export async function addDummyElearningSchedule(): Promise<ActionResult<{ added:
     })
     if (courses.length === 0) return { ok: false, error: 'Add at least one course first. The dates use the course names.' }
 
-    const slots = dummySchedule(2027, 2, 2027, 12)
-    const existing = await db.event.findMany({
-      where: { kind: 'BATCH', startsAt: { gte: slots[0].startsAt } },
-      select: { title: true, startsAt: true },
-    })
-    const have = new Set(existing.map((e) => e.title + '|' + e.startsAt.getTime()))
+    const slots = dummySchedule(2027, 2, 2028, 12)
+    const existing = await db.event.findMany({ where: { kind: 'BATCH' }, select: { title: true, startsAt: true } })
+    const haveTitle = new Set(existing.map((e) => e.title))
+    const usedTime = new Set(existing.map((e) => e.startsAt.getTime()))
 
-    const rows: Array<{ kind: string; title: string; summary: string; startsAt: Date; endsAt: Date; location: string; active: boolean }> = []
-    slots.forEach((slot, i) => {
-      const title = courses[i % courses.length].title
-      if (have.has(title + '|' + slot.startsAt.getTime())) return
-      rows.push({ kind: 'BATCH', title, summary: 'Date to be confirmed.', startsAt: slot.startsAt, endsAt: slot.endsAt, location: 'Online', active: true })
-    })
-    if (rows.length === 0) return { ok: true, added: 0, message: 'These dates are already added.' }
+    const todo = courses.filter((c) => !haveTitle.has(c.title))
+    const free = slots.filter((s) => !usedTime.has(s.startsAt.getTime()))
+    const count = Math.min(todo.length, free.length)
+    if (count === 0) return { ok: true, added: 0, message: 'Every course already has a date.' }
+
+    const rows = []
+    for (let i = 0; i < count; i++) {
+      rows.push({
+        kind: 'BATCH',
+        title: todo[i].title,
+        summary: 'Date to be confirmed.',
+        startsAt: free[i].startsAt,
+        endsAt: free[i].endsAt,
+        location: 'Online',
+        active: true,
+      })
+    }
 
     await db.event.createMany({ data: rows })
     revalidateTag('content')

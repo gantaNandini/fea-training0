@@ -623,6 +623,8 @@ model Event {
   location    String?
   link        String?
   documentUrl String?
+  /// Recording of a finished webinar (a YouTube link). Shown free to everyone on the event page.
+  recordingUrl String?
   image       String?
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())

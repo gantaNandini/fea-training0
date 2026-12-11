@@ -6,6 +6,7 @@ import { PlaceholderArt } from '@/components/shared/PlaceholderArt'
 import { ButtonLink } from '@/components/ui/button'
 import { getEventById, getEventRegistrationCount } from '@/lib/data/events'
 import { fmtRange, fmtTime, isUpcoming, kindLabel } from '@/lib/events'
+import { recordingLinks } from '@/lib/event-recording'
 import { EventRegistrationForm } from '@/components/events/EventRegistrationForm'
 import { buildMetadata } from '@/lib/utils/seo'
 
@@ -35,6 +36,7 @@ export default async function EventPage({ params }: Props) {
   const taken = e.seatLimit != null ? await getEventRegistrationCount(e.id) : 0
   const seatsLeft = e.seatLimit != null ? Math.max(0, e.seatLimit - taken) : null
   const isFull = seatsLeft !== null && seatsLeft <= 0
+  const recording = !upcoming ? recordingLinks(e.recordingUrl) : null
 
   return (
     <>
@@ -61,6 +63,29 @@ export default async function EventPage({ params }: Props) {
               <p className="text-muted-foreground">More details will be announced soon.</p>
             )}
           </section>
+
+          {recording ? (
+            <section aria-labelledby="ev-recording" id="recording">
+              <h2 id="ev-recording" className="mb-2 text-2xl">Watch the recording</h2>
+              <p className="mb-4 text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended. The recording is free for everyone. No login needed.</p>
+              {recording.embed ? (
+                <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
+                  <iframe
+                    src={recording.embed}
+                    title={`${e.title} (recording)`}
+                    className="h-full w-full"
+                    allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                </div>
+              ) : (
+                <ButtonLink href={recording.href} target="_blank" rel="noopener noreferrer">
+                  Watch the recording <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </ButtonLink>
+              )}
+            </section>
+          ) : null}
 
           {canRegister ? (
             <section aria-labelledby="ev-register" id="register">
@@ -99,7 +124,8 @@ export default async function EventPage({ params }: Props) {
           ) : seatsLeft === 0 ? (
             <p className="text-sm font-semibold text-red-600 dark:text-red-400">This event is fully booked.</p>
           ) : null}
-          {!upcoming ? <p className="text-sm text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended.</p> : null}
+          {!upcoming ? <p className="text-sm text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended.{recording ? ' The recording is free to watch.' : ''}</p> : null}
+          {recording ? <ButtonLink href="#recording" className="w-full">Watch the recording</ButtonLink> : null}
           <ButtonLink href={parentHref} variant="outline" className="w-full">Back to {e.kind === 'BATCH' ? 'e-learning' : 'events'}</ButtonLink>
         </aside>
       </div>

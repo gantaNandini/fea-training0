@@ -144,6 +144,7 @@ export const MODELS: Record<ModelKey, ModelDef> = {
       { name: 'description', label: 'Full details', type: 'textarea', help: 'Plain text. Leave a blank line between paragraphs.' },
       { name: 'link', label: 'Registration link', type: 'text' },
       { name: 'documentUrl', label: 'Brochure / document link (PDF)', type: 'text', help: 'Paste a link to the brochure or programme PDF.' },
+      { name: 'recordingUrl', label: 'Recording link (after the webinar)', type: 'text', help: 'Paste the YouTube link of the recording. It is shown free to everyone on the event page once the webinar has ended.', placeholder: 'https://www.youtube.com/watch?v=...' },
       { name: 'image', label: 'Image', type: 'image' },
       { name: 'active', label: 'Show on website', type: 'checkbox' },
       { name: 'seatLimit', label: 'Seat limit (blank = unlimited)', type: 'number', help: 'Set to 20 for the classroom workshop. Leave blank for webinars.' },

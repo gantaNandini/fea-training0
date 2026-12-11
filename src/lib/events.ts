@@ -34,6 +34,8 @@ export interface EventDTO {
   location: string | null
   link: string | null
   documentUrl: string | null
+  /** Link to the recording of a finished webinar. */
+  recordingUrl: string | null
   image: string | null
   /** NULL = unlimited. Positive integer = max registrations allowed. */
   seatLimit: number | null

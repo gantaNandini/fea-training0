@@ -4,13 +4,13 @@ import type { EventDTO } from '@/lib/events'
 
 function toDTO(e: {
   id: string; kind: string; title: string; summary: string | null; description: string | null
-  startsAt: Date; endsAt: Date | null; location: string | null; link: string | null; documentUrl: string | null; image: string | null
+  startsAt: Date; endsAt: Date | null; location: string | null; link: string | null; documentUrl: string | null; recordingUrl: string | null; image: string | null
   seatLimit: number | null
 }): EventDTO {
   return {
     id: e.id, kind: e.kind, title: e.title, summary: e.summary, description: e.description,
     startsAt: e.startsAt.toISOString(), endsAt: e.endsAt ? e.endsAt.toISOString() : null,
-    location: e.location, link: e.link, documentUrl: e.documentUrl, image: e.image,
+    location: e.location, link: e.link, documentUrl: e.documentUrl, recordingUrl: e.recordingUrl, image: e.image,
     seatLimit: e.seatLimit,
   }
 }
@@ -21,7 +21,7 @@ export const getAllEvents = unstable_cache(
     const rows = await db.event.findMany({ where: { active: true }, orderBy: { startsAt: 'asc' } })
     return rows.map(toDTO)
   },
-  ['events-all-v2'],
+  ['events-all-v3'],
   { tags: ['content', 'events'], revalidate: 300 },
 )
 

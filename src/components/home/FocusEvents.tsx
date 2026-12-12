@@ -8,10 +8,13 @@ import { fmtRange, fmtTime, isUpcoming, kindLabel } from '@/lib/events'
 import { pickFocusEvents } from '@/lib/focus-events'
 import { recordingLinks } from '@/lib/event-recording'
 
+/** Registration for the January workshop closes at the end of 12 Jan 2027 (India time). */
+const REGISTRATION_CLOSES = new Date('2027-01-12T23:59:59+05:30').getTime()
+
 /**
  * Home page: the recent and upcoming webinars and the workshop, side by side, each with its banner.
- * A finished webinar shows "Watch the recording (free)". An upcoming one shows "Register now" and, when it has
- * a video, "Watch the video". Finished events stay for 3 months, then they only live on the Events page.
+ * A finished webinar shows "Watch the recording". An upcoming one shows "Register now" and, when it has
+ * a video, "Watch the preview". Finished events stay for 3 months, then they only live on the Events page.
  */
 export async function FocusEvents() {
   const [events, courses] = await Promise.all([getAllEvents(), getUpcomingCourses()])
@@ -43,8 +46,8 @@ export async function FocusEvents() {
                   <Link href={`/events/${e.id}`} className="relative block aspect-[16/9] bg-muted" aria-label={e.title}>
                     <PlaceholderArt src={e.image} alt={e.title} fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover object-top" />
                     <span className="absolute left-3 top-3 rounded-full bg-plum-700 px-3 py-1 text-xs font-semibold text-white">{kindLabel(e.kind)}</span>
-                    <span className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-semibold text-white ${upcoming ? 'bg-emerald-600' : 'bg-slate-700'}`}>
-                      {upcoming ? 'Upcoming' : video ? 'Recording available' : 'Completed'}
+                    <span className={`absolute right-3 top-3 max-w-[70%] rounded-full px-3 py-1 text-center text-xs font-semibold leading-tight text-white ${upcoming ? 'bg-emerald-600' : 'bg-slate-700'}`}>
+                      {upcoming ? (e.kind === 'WORKSHOP' && Date.now() < REGISTRATION_CLOSES ? 'Registration open \u00b7 closes 12th Jan' : 'Upcoming') : video ? 'Recording available' : 'Completed'}
                     </span>
                   </Link>
                   <div className="flex flex-1 flex-col gap-3 p-5">
@@ -54,19 +57,19 @@ export async function FocusEvents() {
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
                       <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {when}
-                      {online ? ' \u00b7 Online' : ''}
+                      {e.kind === 'WORKSHOP' && e.location ? ` \u00b7 ${e.location}` : online ? ' \u00b7 Online' : ''}
                     </p>
                     {e.summary ? <p className="line-clamp-3 text-sm">{e.summary}</p> : null}
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       {registrable ? <ButtonLink href={`/events/${e.id}#register`}>Register now</ButtonLink> : null}
                       {!upcoming && video ? (
                         <ButtonLink href={`/events/${e.id}#recording`}>
-                          <PlayCircle className="h-4 w-4" aria-hidden="true" /> Watch the recording (free)
+                          <PlayCircle className="h-4 w-4" aria-hidden="true" /> Watch the recording
                         </ButtonLink>
                       ) : null}
                       {upcoming && video ? (
                         <ButtonLink href={`/events/${e.id}#recording`} variant="outline">
-                          <PlayCircle className="h-4 w-4" aria-hidden="true" /> Watch the video
+                          <PlayCircle className="h-4 w-4" aria-hidden="true" /> Watch the preview
                         </ButtonLink>
                       ) : null}
                       {!registrable && !video ? <ButtonLink href={`/events/${e.id}`} variant="outline">View details</ButtonLink> : null}

@@ -16,11 +16,22 @@ export function fmtTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 }
 
+function dateParts(iso: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).formatToParts(new Date(iso))
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return { day: get('day'), month: get('month'), year: get('year') }
+}
+
 export function fmtRange(startsAt: string, endsAt: string | null): string {
   const a = fmtDate(startsAt)
   if (!endsAt) return a
   const b = fmtDate(endsAt)
-  return a === b ? a : `${a} \u2013 ${b}`
+  if (a === b) return a
+  const x = dateParts(startsAt)
+  const y = dateParts(endsAt)
+  // Same month and year: "14\u201318 Jan 2027"
+  if (x.month === y.month && x.year === y.year) return `${x.day}\u2013${y.day} ${y.month} ${y.year}`
+  return `${a} \u2013 ${b}`
 }
 
 export interface EventDTO {

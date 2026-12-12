@@ -65,10 +65,10 @@ export default async function EventPage({ params }: Props) {
 
           {recording ? (
             <section aria-labelledby="ev-recording" id="recording">
-              <h2 id="ev-recording" className="mb-2 text-2xl">{upcoming ? 'Watch the video' : 'Watch the recording'}</h2>
+              <h2 id="ev-recording" className="mb-2 text-2xl">{upcoming ? 'Watch the preview' : 'Watch the recording'}</h2>
               <p className="mb-4 text-muted-foreground">
                 {upcoming
-                  ? `A short video about this ${kindLabel(e.kind).toLowerCase()}.`
+                  ? `A short preview of this ${kindLabel(e.kind).toLowerCase()}.`
                   : `This ${kindLabel(e.kind).toLowerCase()} has ended. The recording is free for everyone. No login needed.`}
               </p>
               {recording.embed ? (
@@ -86,7 +86,7 @@ export default async function EventPage({ params }: Props) {
                 <video src={recording.file} controls playsInline preload="metadata" className="aspect-video w-full rounded-xl border border-border bg-black" />
               ) : (
                 <ButtonLink href={recording.href} target="_blank" rel="noopener noreferrer">
-                  Watch the video <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {upcoming ? 'Watch the preview' : 'Watch the recording'} <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </ButtonLink>
               )}
             </section>
@@ -130,7 +130,7 @@ export default async function EventPage({ params }: Props) {
             <p className="text-sm font-semibold text-red-600 dark:text-red-400">This event is fully booked.</p>
           ) : null}
           {!upcoming ? <p className="text-sm text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended.{recording ? ' The recording is free to watch.' : ''}</p> : null}
-          {recording ? <ButtonLink href="#recording" className="w-full">{upcoming ? 'Watch the video' : 'Watch the recording'}</ButtonLink> : null}
+          {recording ? <ButtonLink href="#recording" className="w-full">{upcoming ? 'Watch the preview' : 'Watch the recording'}</ButtonLink> : null}
           {upcoming && e.documentUrl ? (
             <ButtonLink href={e.documentUrl} target="_blank" rel="noopener noreferrer" variant="outline" className="w-full">Download brochure (PDF)</ButtonLink>
           ) : null}

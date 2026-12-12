@@ -33,7 +33,7 @@ export function EventCard({ e, past }: { e: EventDTO; past?: boolean }) {
         ) : null}
         {e.summary ? <p className="line-clamp-3 text-sm">{e.summary}</p> : null}
         <Link href={`/events/${e.id}`} className="mt-auto inline-flex min-h-11 items-center font-semibold text-link underline-offset-4 hover:underline">
-          {past ? (e.recordingUrl ? 'Watch the recording (free)' : 'View details') : e.kind === 'WEBINAR' || e.kind === 'WORKSHOP' ? 'Register now' : 'Details & registration'}
+          {past ? (e.recordingUrl ? 'Watch the recording' : 'View details') : e.kind === 'WEBINAR' || e.kind === 'WORKSHOP' ? 'Register now' : 'Details & registration'}
         </Link>
       </div>
     </article>

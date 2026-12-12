@@ -59,7 +59,7 @@ export async function FocusEvents() {
                       {when}
                       {e.kind === 'WORKSHOP' && e.location ? ` \u00b7 ${e.location}` : online ? ' \u00b7 Online' : ''}
                     </p>
-                    {e.summary ? <p className="line-clamp-3 text-sm">{e.summary}</p> : null}
+                    {e.summary ? <p className="text-sm">{e.summary}</p> : null}
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       {registrable ? <ButtonLink href={`/events/${e.id}#register`}>Register now</ButtonLink> : null}
                       {!upcoming && video ? (

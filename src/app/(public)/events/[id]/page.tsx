@@ -36,7 +36,7 @@ export default async function EventPage({ params }: Props) {
   const taken = e.seatLimit != null ? await getEventRegistrationCount(e.id) : 0
   const seatsLeft = e.seatLimit != null ? Math.max(0, e.seatLimit - taken) : null
   const isFull = seatsLeft !== null && seatsLeft <= 0
-  const recording = !upcoming ? recordingLinks(e.recordingUrl) : null
+  const recording = recordingLinks(e.recordingUrl)
 
   return (
     <>
@@ -45,10 +45,9 @@ export default async function EventPage({ params }: Props) {
         <div className="min-w-0 space-y-8">
           {e.image ? (
             e.kind === 'WEBINAR' ? (
-              /* Webinar flyers are portrait: show the whole flyer, uncropped. */
-              <div className="relative mx-auto aspect-[1076/1521] w-full max-w-xl overflow-hidden rounded-xl border border-border bg-muted">
-                <PlaceholderArt src={e.image} alt={`${e.title} flyer`} fill sizes="(min-width: 1024px) 576px, 100vw" className="object-contain" priority />
-              </div>
+              /* Webinar flyers can be portrait or landscape: show the whole flyer, uncropped. */
+              // eslint-disable-next-line @next/next/no-img-element -- the flyer is shown whole, in any shape
+              <img src={e.image} alt={`${e.title} flyer`} className="mx-auto h-auto max-h-[85vh] w-auto max-w-full rounded-xl border border-border bg-muted object-contain" />
             ) : (
               <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-border bg-muted">
                 <PlaceholderArt src={e.image} alt={e.title} fill sizes="(min-width: 1024px) 700px, 100vw" className="object-cover" priority />
@@ -66,22 +65,28 @@ export default async function EventPage({ params }: Props) {
 
           {recording ? (
             <section aria-labelledby="ev-recording" id="recording">
-              <h2 id="ev-recording" className="mb-2 text-2xl">Watch the recording</h2>
-              <p className="mb-4 text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended. The recording is free for everyone. No login needed.</p>
+              <h2 id="ev-recording" className="mb-2 text-2xl">{upcoming ? 'Watch the video' : 'Watch the recording'}</h2>
+              <p className="mb-4 text-muted-foreground">
+                {upcoming
+                  ? `A short video about this ${kindLabel(e.kind).toLowerCase()}.`
+                  : `This ${kindLabel(e.kind).toLowerCase()} has ended. The recording is free for everyone. No login needed.`}
+              </p>
               {recording.embed ? (
                 <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-black">
                   <iframe
                     src={recording.embed}
-                    title={`${e.title} (recording)`}
+                    title={`${e.title} (video)`}
                     className="h-full w-full"
                     allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
                     allowFullScreen
                     referrerPolicy="strict-origin-when-cross-origin"
                   />
                 </div>
+              ) : recording.file ? (
+                <video src={recording.file} controls playsInline preload="metadata" className="aspect-video w-full rounded-xl border border-border bg-black" />
               ) : (
                 <ButtonLink href={recording.href} target="_blank" rel="noopener noreferrer">
-                  Watch the recording <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Watch the video <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 </ButtonLink>
               )}
             </section>
@@ -125,7 +130,10 @@ export default async function EventPage({ params }: Props) {
             <p className="text-sm font-semibold text-red-600 dark:text-red-400">This event is fully booked.</p>
           ) : null}
           {!upcoming ? <p className="text-sm text-muted-foreground">This {kindLabel(e.kind).toLowerCase()} has ended.{recording ? ' The recording is free to watch.' : ''}</p> : null}
-          {recording ? <ButtonLink href="#recording" className="w-full">Watch the recording</ButtonLink> : null}
+          {recording ? <ButtonLink href="#recording" className="w-full">{upcoming ? 'Watch the video' : 'Watch the recording'}</ButtonLink> : null}
+          {upcoming && e.documentUrl ? (
+            <ButtonLink href={e.documentUrl} target="_blank" rel="noopener noreferrer" variant="outline" className="w-full">Download brochure (PDF)</ButtonLink>
+          ) : null}
           <ButtonLink href={parentHref} variant="outline" className="w-full">Back to {e.kind === 'BATCH' ? 'e-learning' : 'events'}</ButtonLink>
         </aside>
       </div>

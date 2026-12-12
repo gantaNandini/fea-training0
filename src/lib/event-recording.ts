@@ -1,13 +1,17 @@
 import { youtubeId } from '@/lib/video/youtube'
 
 /**
- * A finished webinar can keep its recording. The admin pastes a link (a YouTube link, public or unlisted).
- * `embed` is set when the link is a YouTube video (shown in a player on the page); `href` is any other web link
- * (shown as a "Watch the recording" button). Anything that is not a web link gives null.
+ * The video of an event. Before the event it is a short promo; after the webinar it is the recording.
+ * The admin pastes ONE link:
+ *  - a YouTube link (public or unlisted): `embed` is set and the page shows the YouTube player;
+ *  - a video file kept on this website, like /videos/webinar-2.mp4: `file` is set and the page plays it directly;
+ *  - any other web link: `href` only, shown as a "Watch" button.
+ * Anything else gives null.
  */
-export function recordingLinks(url: string | null | undefined): { embed: string | null; href: string } | null {
+export function recordingLinks(url: string | null | undefined): { embed: string | null; file: string | null; href: string } | null {
   const raw = (url ?? '').trim()
   if (!raw) return null
+  if (/^\/(?!\/)[A-Za-z0-9/_.-]+\.(mp4|m4v|webm)$/i.test(raw) && !raw.includes('..')) return { embed: null, file: raw, href: raw }
   let href: string
   try {
     const u = new URL(raw)
@@ -17,5 +21,5 @@ export function recordingLinks(url: string | null | undefined): { embed: string 
     return null
   }
   const id = youtubeId(href)
-  return { embed: id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1` : null, href }
+  return { embed: id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1` : null, file: null, href }
 }

@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { MODELS, type Field, type ModelKey } from './models'
+import { parseIstInput, toIstInput } from '@/lib/ist'
 
 /** Server-side adapters for the generic record manager. Only these models/fields can be written. */
 
@@ -56,10 +57,9 @@ export const slugify = (s: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 80)
 
-const pad = (n: number) => String(n).padStart(2, '0')
-/** Date -> value for <input type="datetime-local"> in the server's local zone. */
+/** Date -> value for <input type="datetime-local">. The boxes mean India time (IST), not the server's zone. */
 function toLocalInput(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return toIstInput(d)
 }
 
 export type FormValues = Record<string, string | boolean>
@@ -98,8 +98,8 @@ function parseField(f: Field, raw: string | boolean | undefined): { ok: true; va
     return { ok: true, value: n }
   }
   if (f.type === 'datetime') {
-    const d = new Date(s)
-    if (Number.isNaN(d.getTime())) return { ok: false, error: `${f.label} is not a valid date.` }
+    const d = parseIstInput(s)
+    if (!d) return { ok: false, error: `${f.label} is not a valid date.` }
     return { ok: true, value: d }
   }
   if (f.type === 'select' && f.options && !f.options.some((o) => o.value === s)) {

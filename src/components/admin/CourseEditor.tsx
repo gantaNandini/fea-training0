@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowDown, ArrowUp, FileUp, ListPlus, Paperclip, Plus, Trash2, Video } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FileUp, ListPlus, Paperclip, Plus, Trash2, Video } from 'lucide-react'
 import { MONTHS } from '@/lib/upcoming-months'
 import { AInput, ASelect, ATextarea, Card, FieldRow, StatusBadge, btn } from './ui'
 import { ImageField } from './ImageField'
@@ -53,6 +53,10 @@ export function CourseEditor({
   const [c, setC] = React.useState<CourseState>(initial)
   const [pending, start] = React.useTransition()
   const [bulk, setBulk] = React.useState<Record<string, string>>({})
+  // Show / hide: lessons start closed so a long course is easy to scroll. Sections start open.
+  const [openLessons, setOpenLessons] = React.useState<Record<string, boolean>>({})
+  const [closedSections, setClosedSections] = React.useState<Record<string, boolean>>({})
+  const [onlyMissing, setOnlyMissing] = React.useState(false)
   const set = <K extends keyof CourseState>(key: K, v: CourseState[K]) => setC((p) => ({ ...p, [key]: v }))
   const text = (key: keyof CourseState) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value as never)
 
@@ -209,17 +213,24 @@ export function CourseEditor({
 
   const curriculum = (
     <div>
-      <p className="mb-4 text-sm text-slate-600">{c.sections.length} sections · {totalLessons} lessons · about {(totalMinutes / 60).toFixed(1)} hours</p>
+      <p className="mb-3 text-sm text-slate-600">{c.sections.length} sections · {totalLessons} lessons · about {(totalMinutes / 60).toFixed(1)} hours</p>
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3" data-testid="lesson-toolbar">
+        <button type="button" className={btn('outline', 'sm')} onClick={() => { const all: Record<string, boolean> = {}; c.sections.forEach((x) => x.lessons.forEach((y) => { all[y.key] = true })); setOpenLessons(all); setClosedSections({}) }}><ChevronDown className="h-4 w-4" aria-hidden="true" /> Show all lessons</button>
+        <button type="button" className={btn('outline', 'sm')} onClick={() => setOpenLessons({})}><ChevronRight className="h-4 w-4" aria-hidden="true" /> Hide all lessons</button>
+        <label className="flex min-h-9 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Show only lessons with no video or file yet</label>
+      </div>
       {c.sections.map((s, si) => (
         <div key={s.key} className="mb-5 rounded-lg border border-slate-200">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 p-3">
+            <button type="button" aria-expanded={!closedSections[s.key]} aria-label={closedSections[s.key] ? `Show lessons of section ${si + 1}` : `Hide lessons of section ${si + 1}`} className={btn('outline', 'sm')} onClick={() => setClosedSections((p) => ({ ...p, [s.key]: !p[s.key] }))}>{closedSections[s.key] ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}</button>
             <span className="text-sm font-bold text-slate-500">Section {si + 1}</span>
+            {closedSections[s.key] ? <span className="text-xs text-slate-500">({s.lessons.length} lessons hidden)</span> : null}
             <AInput aria-label={`Section ${si + 1} title`} className="min-w-48 flex-1" value={s.title} onChange={(e) => setSection(si, (x) => ({ ...x, title: e.target.value }))} placeholder="Section title" />
             <button type="button" aria-label="Move section up" className={btn('outline', 'sm')} onClick={() => set('sections', move(c.sections, si, -1))}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" aria-label="Move section down" className={btn('outline', 'sm')} onClick={() => set('sections', move(c.sections, si, 1))}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" aria-label="Delete section" className={btn('danger', 'sm')} onClick={() => { if (s.lessons.length === 0 || window.confirm(`Delete this section and its ${s.lessons.length} lessons?`)) set('sections', c.sections.filter((_, i) => i !== si)) }}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
           </div>
-          <div className="space-y-2 p-3">
+          <div className={`space-y-2 p-3${closedSections[s.key] ? ' hidden' : ''}`}>
             {s.lessons.length === 0 ? <p className="text-sm text-slate-500">No lessons yet.</p> : null}
             {s.lessons.map((l, li) => {
               const ukey = `${si}-${li}`
@@ -231,14 +242,26 @@ export function CourseEditor({
                 : l.videoUrl ? { tone: 'green' as const, text: 'Video link added ✓' }
                 : { tone: 'amber' as const, text: 'No video yet' }
               const hasFile = !!l.fileUrl && !l.fileUrl.startsWith('placeholder:')
+              const isOpen = !!openLessons[l.key]
+              const missing = l.type === 'VIDEO' ? !l.videoUrl : l.type === 'DOCUMENT' ? !hasFile : false
+              const quizCount = l.type === 'VIDEO' ? l.quizQuestions.length : 0
               const fileStatus = busyUpload ? { tone: 'blue' as const, text: `Uploading… ${uploading[ukey]}%` }
                 : hasFile ? { tone: 'green' as const, text: 'File attached ✓' }
                 : { tone: 'amber' as const, text: 'No file yet' }
               return (
-                <div key={l.key} className="overflow-hidden rounded-lg border border-slate-300 bg-white">
+                <div key={l.key} className={`overflow-hidden rounded-lg border border-slate-300 bg-white${onlyMissing && !missing ? ' hidden' : ''}`}>
                   <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 p-3">
+                    {l.type !== 'QUIZ' ? (
+                      <button type="button" aria-expanded={isOpen} aria-label={isOpen ? `Hide details of lesson ${li + 1}` : `Show details of lesson ${li + 1}`} className={btn('outline', 'sm')} onClick={() => setOpenLessons((p) => ({ ...p, [l.key]: !p[l.key] }))}>{isOpen ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}</button>
+                    ) : null}
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-bold text-white" aria-hidden="true">{li + 1}</span>
-                    <AInput aria-label={`Lesson ${li + 1} title`} className="min-w-48 flex-1" value={l.title} onChange={(e) => setLesson(si, li, { title: e.target.value })} placeholder="Lesson title" />
+                    <AInput aria-label={`Lesson ${li + 1} title`} className="min-w-48 flex-1 font-semibold" value={l.title} onChange={(e) => setLesson(si, li, { title: e.target.value })} placeholder="Lesson title" />
+                    {l.type !== 'QUIZ' ? (
+                      <span className="[&>span]:px-3 [&>span]:py-1 [&>span]:text-sm [&>span]:font-bold" data-testid="lesson-status">
+                        <StatusBadge tone={l.type === 'VIDEO' ? videoStatus.tone : fileStatus.tone}>{l.type === 'VIDEO' ? videoStatus.text : fileStatus.text}</StatusBadge>
+                      </span>
+                    ) : null}
+                    {quizCount > 0 ? <span className="[&>span]:px-3 [&>span]:py-1 [&>span]:text-sm [&>span]:font-bold"><StatusBadge tone="blue">Quiz: {quizCount}</StatusBadge></span> : null}
                     <ASelect aria-label="Lesson type" className="w-32" value={l.type} onChange={(e) => setLesson(si, li, { type: e.target.value as LessonState['type'] })}><option value="VIDEO">Video</option><option value="DOCUMENT">Document / file</option><option value="QUIZ">Quiz</option></ASelect>
                     {l.type !== 'DOCUMENT' ? <span className="flex items-center gap-1 text-xs text-slate-500"><AInput aria-label="Duration in minutes" type="number" min={0} step="any" inputMode="decimal" className="w-20" value={l.minutes} onChange={(e) => setLesson(si, li, { minutes: e.target.value })} title="Duration (minutes)" />min</span> : null}
                     <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="h-4 w-4" checked={l.isFreePreview} onChange={(e) => setLesson(si, li, { isFreePreview: e.target.checked })} /> Free preview</label>
@@ -247,12 +270,12 @@ export function CourseEditor({
                     <button type="button" aria-label="Delete lesson" className={btn('danger', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: x.lessons.filter((_, i) => i !== li) }))}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
                   </div>
                   {l.type !== 'QUIZ' ? (
-                    <div className="space-y-3 p-3">
+                    <div className={`space-y-3 p-3${isOpen ? '' : ' hidden'}`}>
                       {l.type === 'VIDEO' ? (
                         <div className="rounded-md border border-indigo-200 bg-indigo-50/50 p-3 text-sm" data-testid="lesson-video">
                           <div className="mb-2 flex flex-wrap items-center gap-2">
                             <Video className="h-4 w-4 text-indigo-700" aria-hidden="true" />
-                            <span className="font-bold">Step 1 · Add the lesson video (or audio)</span>
+                            <span className="text-base font-bold">Step 1 · Add the lesson video (or audio)</span>
                             <StatusBadge tone={videoStatus.tone}>{videoStatus.text}</StatusBadge>
                           </div>
                           <AInput aria-label="Video URL" value={isHostedFile(l.videoUrl) || isStreamRef(l.videoUrl) || isR2Ref(l.videoUrl) ? '' : l.videoUrl} onChange={(e) => setLesson(si, li, { videoUrl: e.target.value })} placeholder="Paste a YouTube / Vimeo link here…" />
@@ -283,7 +306,7 @@ export function CourseEditor({
               )
             })}
             <div className="flex flex-wrap items-start gap-3 pt-2">
-              <button type="button" className={btn('outline', 'sm')} onClick={() => setSection(si, (x) => ({ ...x, lessons: [...x.lessons, newLesson(`Lesson ${x.lessons.length + 1}`)] }))}><Plus className="h-4 w-4" aria-hidden="true" /> Add lesson</button>
+              <button type="button" className={btn('outline', 'sm')} onClick={() => { const nl = newLesson(`Lesson ${s.lessons.length + 1}`); setSection(si, (x) => ({ ...x, lessons: [...x.lessons, nl] })); setOpenLessons((p) => ({ ...p, [nl.key]: true })); setClosedSections((p) => ({ ...p, [s.key]: false })) }}><Plus className="h-4 w-4" aria-hidden="true" /> Add lesson</button>
               <details className="flex-1 text-sm">
                 <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 px-3 text-xs font-semibold"><ListPlus className="h-4 w-4" aria-hidden="true" /> Add many lessons</summary>
                 <ATextarea aria-label="One lesson title per line" className="mt-2" rows={5} placeholder={'One lesson title per line\nIntroduction\nSetting up the model\n…'} value={bulk[s.key] ?? ''} onChange={(e) => setBulk({ ...bulk, [s.key]: e.target.value })} />

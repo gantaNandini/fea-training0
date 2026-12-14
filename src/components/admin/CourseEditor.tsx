@@ -225,7 +225,7 @@ export function CourseEditor({
             <button type="button" aria-expanded={!closedSections[s.key]} aria-label={closedSections[s.key] ? `Show lessons of section ${si + 1}` : `Hide lessons of section ${si + 1}`} className={btn('outline', 'sm')} onClick={() => setClosedSections((p) => ({ ...p, [s.key]: !p[s.key] }))}>{closedSections[s.key] ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}</button>
             <span className="text-sm font-bold text-slate-500">Section {si + 1}</span>
             {closedSections[s.key] ? <span className="text-xs text-slate-500">({s.lessons.length} lessons hidden)</span> : null}
-            <AInput aria-label={`Section ${si + 1} title`} className="min-w-48 flex-1" value={s.title} onChange={(e) => setSection(si, (x) => ({ ...x, title: e.target.value }))} placeholder="Section title" />
+            <AInput aria-label={`Section ${si + 1} title`} className="min-w-48 flex-1 text-base font-bold" value={s.title} onChange={(e) => setSection(si, (x) => ({ ...x, title: e.target.value }))} placeholder="Section title" />
             <button type="button" aria-label="Move section up" className={btn('outline', 'sm')} onClick={() => set('sections', move(c.sections, si, -1))}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" aria-label="Move section down" className={btn('outline', 'sm')} onClick={() => set('sections', move(c.sections, si, 1))}><ArrowDown className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" aria-label="Delete section" className={btn('danger', 'sm')} onClick={() => { if (s.lessons.length === 0 || window.confirm(`Delete this section and its ${s.lessons.length} lessons?`)) set('sections', c.sections.filter((_, i) => i !== si)) }}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
@@ -267,7 +267,7 @@ export function CourseEditor({
                       <button type="button" aria-expanded={isOpen} aria-label={isOpen ? `Hide details of lesson ${li + 1}` : `Show details of lesson ${li + 1}`} className={btn('outline', 'sm')} onClick={() => setOpenLessons((p) => ({ ...p, [l.key]: !p[l.key] }))}>{isOpen ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}</button>
                     ) : null}
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-bold text-white" aria-hidden="true">{li + 1}</span>
-                    <AInput aria-label={`Lesson ${li + 1} title`} className="min-w-48 flex-1 font-semibold" value={l.title} onChange={(e) => setLesson(si, li, { title: e.target.value })} placeholder="Lesson title" />
+                    <AInput aria-label={`Lesson ${li + 1} title`} className="min-w-48 flex-1 font-normal" value={l.title} onChange={(e) => setLesson(si, li, { title: e.target.value })} placeholder="Lesson title" />
                     {l.type !== 'QUIZ' ? (
                       <span className="[&>span]:px-3 [&>span]:py-1 [&>span]:text-sm [&>span]:font-bold" data-testid="lesson-status">
                         <StatusBadge tone={l.type === 'VIDEO' ? videoStatus.tone : fileStatus.tone}>{l.type === 'VIDEO' ? videoStatus.text : fileStatus.text}</StatusBadge>

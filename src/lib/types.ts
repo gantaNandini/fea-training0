@@ -45,6 +45,8 @@ export interface LessonDTO {
 export interface SectionDTO {
   id: string
   title: string
+  description: string | null
+  topics: string[]
   order: number
   lessons: LessonDTO[]
 }

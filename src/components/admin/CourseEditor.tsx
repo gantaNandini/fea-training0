@@ -14,7 +14,7 @@ import { uploadLessonFile, waitForStreamReady } from '@/lib/admin/upload-client'
 import { displayFileName, isHostedFile, isR2Ref, isStreamRef } from '@/lib/lesson-file'
 
 export interface LessonState { key: string; id?: string; title: string; type: 'VIDEO' | 'DOCUMENT' | 'QUIZ'; minutes: string; isFreePreview: boolean; videoUrl: string; fileUrl: string; quizQuestions: QuizQuestionState[]; quizDirty: boolean }
-export interface SectionState { key: string; id?: string; title: string; lessons: LessonState[] }
+export interface SectionState { key: string; id?: string; title: string; description: string; topics: string; lessons: LessonState[] }
 export interface CourseState {
   id?: string
   title: string; slug: string; subtitle: string; shortDescription: string; description: string
@@ -29,7 +29,7 @@ export interface CourseState {
 let counter = 0
 const k = () => `k${++counter}`
 export const newLesson = (title = ''): LessonState => ({ key: k(), title, type: 'VIDEO', minutes: '10', isFreePreview: false, videoUrl: '', fileUrl: '', quizQuestions: [], quizDirty: false })
-export const newSection = (title = ''): SectionState => ({ key: k(), title, lessons: [] })
+export const newSection = (title = ''): SectionState => ({ key: k(), title, description: '', topics: '', lessons: [] })
 
 function move<T>(arr: T[], i: number, d: -1 | 1): T[] {
   const j = i + d
@@ -130,7 +130,7 @@ export function CourseEditor({
       seoTitle: c.seoTitle || null, seoDescription: c.seoDescription || null,
       categoryIds: c.categoryIds, primaryCategoryId: c.primaryCategoryId || null,
       sections: c.sections.map((s) => ({
-        id: s.id, title: s.title,
+        id: s.id, title: s.title, description: s.description.trim() || null, topics: lines(s.topics),
         lessons: s.lessons.map((l) => ({
           id: l.id, title: l.title, type: l.type,
           durationSeconds: l.type === 'DOCUMENT' ? 0 : Math.max(0, Math.round((Number(l.minutes) || 0) * 60)),
@@ -231,6 +231,18 @@ export function CourseEditor({
             <button type="button" aria-label="Delete section" className={btn('danger', 'sm')} onClick={() => { if (s.lessons.length === 0 || window.confirm(`Delete this section and its ${s.lessons.length} lessons?`)) set('sections', c.sections.filter((_, i) => i !== si)) }}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
           </div>
           <div className={`space-y-2 p-3${closedSections[s.key] ? ' hidden' : ''}`}>
+            <div className="mb-3 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 md:grid-cols-2" data-testid="section-details">
+              <div>
+                <label htmlFor={'sec-desc-' + s.key} className="mb-1 block text-sm font-bold text-slate-700">Section description</label>
+                <ATextarea id={'sec-desc-' + s.key} rows={6} className="bg-white" value={s.description} onChange={(e) => setSection(si, (x) => ({ ...x, description: e.target.value }))} placeholder="A short paragraph about this section. Students see it when they open the section." />
+                <p className="mt-1 text-xs text-slate-500">Optional. Up to 3000 characters.</p>
+              </div>
+              <div>
+                <label htmlFor={'sec-topics-' + s.key} className="mb-1 block text-sm font-bold text-slate-700">Topics covered (one per line)</label>
+                <ATextarea id={'sec-topics-' + s.key} rows={6} className="bg-white" value={s.topics} onChange={(e) => setSection(si, (x) => ({ ...x, topics: e.target.value }))} placeholder={'Introduction\nCrack geometry\nStress classification'} />
+                <p className="mt-1 text-xs text-slate-500">Optional. Students see these as a numbered list, in this order. Do not type the numbers.</p>
+              </div>
+            </div>
             {s.lessons.length === 0 ? <p className="text-sm text-slate-500">No lessons yet.</p> : null}
             {s.lessons.map((l, li) => {
               const ukey = `${si}-${li}`

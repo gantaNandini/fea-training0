@@ -54,6 +54,26 @@ export function CurriculumAccordion({ slug, sections }: { slug: string; sections
                 </span>
               </AccordionTrigger>
               <AccordionContent>
+                {s.description || s.topics.length > 0 ? (
+                  <div className="mb-3 space-y-3 border-b border-border pb-3 text-sm" data-testid="section-info">
+                    {s.description ? (
+                      <p className="whitespace-pre-line italic text-muted-foreground">
+                        <span className="font-semibold not-italic text-foreground">Description: </span>
+                        {s.description}
+                      </p>
+                    ) : null}
+                    {s.topics.length > 0 ? (
+                      <div>
+                        <p className="mb-1 font-semibold text-foreground">Topics covered</p>
+                        <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+                          {s.topics.map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 <ul className="divide-y divide-border">
                   {s.lessons.map((l) => {
                     const Icon = ICONS[l.type]

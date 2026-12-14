@@ -191,8 +191,8 @@ export async function saveCourse(raw: CourseInputRaw): Promise<ActionResult<{ id
       for (const [si, s] of c.sections.entries()) {
         const sectionId =
           s.id && ownSections.has(s.id)
-            ? (await tx.section.update({ where: { id: s.id }, data: { title: s.title, order: si + 1 } })).id
-            : (await tx.section.create({ data: { courseId: course.id, title: s.title, order: si + 1 } })).id
+            ? (await tx.section.update({ where: { id: s.id }, data: { title: s.title, description: s.description, topics: s.topics, order: si + 1 } })).id
+            : (await tx.section.create({ data: { courseId: course.id, title: s.title, description: s.description, topics: s.topics, order: si + 1 } })).id
         for (const [li, l] of s.lessons.entries()) {
           const ld = {
             sectionId,

@@ -275,6 +275,8 @@ model Section {
   courseId String
   title    String
   order    Int
+  description String?
+  topics      String[]
 
   course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lessons Lesson[]

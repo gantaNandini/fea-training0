@@ -40,7 +40,7 @@ export async function loadCourseState(id: string): Promise<CourseState | null> {
     eligibility: c.eligibility.join('\n'), syllabusUrl: c.syllabusUrl ?? '', durationHours: c.durationHours != null ? String(c.durationHours) : '', upcomingMonth: c.upcomingMonth != null ? String(c.upcomingMonth) : '',
     seoTitle: c.seoTitle ?? '', seoDescription: c.seoDescription ?? '',
     sections: c.sections.map((s) => ({
-      key: key(), id: s.id, title: s.title,
+      key: key(), id: s.id, title: s.title, description: s.description ?? '', topics: (s.topics ?? []).join('\n'),
       lessons: s.lessons.map((l) => ({
         key: key(), id: l.id, title: l.title, type: l.type,
         minutes: String(Math.round((l.durationSeconds / 60) * 100) / 100),

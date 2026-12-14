@@ -45,6 +45,8 @@ export const lessonInput = z.object({
 export const sectionInput = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(1, 'Every section needs a title').max(200),
+  description: optionalText(3000),
+  topics: z.array(z.string().trim().min(1).max(300)).max(60).default([]),
   lessons: z.array(lessonInput).max(500),
 })
 

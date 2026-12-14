@@ -337,6 +337,8 @@ async function loadCourseDetail(slug: string): Promise<CourseDetailDTO | null> {
   const sections: SectionDTO[] = c.sections.map((s) => ({
     id: s.id,
     title: s.title,
+    description: s.description,
+    topics: s.topics,
     order: s.order,
     lessons: s.lessons.map((l) => ({
       id: l.id,

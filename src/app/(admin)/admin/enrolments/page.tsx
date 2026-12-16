@@ -27,7 +27,7 @@ export default async function EnrolHistoryPage({ searchParams }: { searchParams:
   })
   return (
     <>
-      <PageHeader title="Enrol history" actions={<Link href="/admin/enrolments/new" className={btn('primary')}>Enrol a student</Link>} />
+      <PageHeader title="Enrol history" actions={<div className="flex flex-wrap gap-2"><Link href="/admin/enrolments/bulk" className={btn('outline')}>Add many students</Link><Link href="/admin/enrolments/new" className={btn('primary')}>Enrol a student</Link></div>} />
       <Card title="Enrol histories">
         <DateRangeFilter from={fromStr} to={toStr} action="/admin/enrolments" />
         <DataTable

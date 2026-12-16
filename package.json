@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "demo": "next build && next start",
-    "build": "prisma db execute --file prisma/migrations/20261214200000_section_description_topics/migration.sql --schema prisma/schema.prisma && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

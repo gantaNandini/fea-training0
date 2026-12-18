@@ -99,6 +99,14 @@ export const playableExtension = (name: string): string | null => {
   return name.includes('.') && PLAYABLE.has(ext) ? ext : null
 }
 
+/** Documents of any type (PowerPoint, PDF, Word, Excel, ZIP, CAD...): `files/<time>-<random>-<safe name>.<ext>`. */
+export function buildFileKey(name: string, rand: string, now: number = Date.now()): string {
+  const dot = name.lastIndexOf('.')
+  const rawExt = dot > 0 ? name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) : ''
+  const base = (dot > 0 ? name.slice(0, dot) : name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'file'
+  return `files/${now}-${rand}-${base}${rawExt ? `.${rawExt}` : ''}`
+}
+
 /** `videos/<time>-<random>-<safe name>.<ext>`: only plain characters are kept from the file name. */
 export function buildVideoKey(name: string, ext: string, rand: string, now: number = Date.now()): string {
   const base = name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'lesson-video'

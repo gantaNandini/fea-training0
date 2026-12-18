@@ -72,7 +72,7 @@ export function CourseEditor({
     if (!file) return
     const k = `${si}-${li}`
     setUploading((u) => ({ ...u, [k]: 0 }))
-    const res = await uploadLessonFile(file, (pct) => setUploading((u) => ({ ...u, [k]: pct })), { video: field === 'videoUrl' })
+    const res = await uploadLessonFile(file, (pct) => setUploading((u) => ({ ...u, [k]: pct })), { video: field === 'videoUrl', private: true })
     setUploading((u) => { const { [k]: _gone, ...rest } = u; return rest })
     if ('ref' in res) {
       setLesson(si, li, field === 'fileUrl' ? { fileUrl: res.ref } : { videoUrl: res.ref })

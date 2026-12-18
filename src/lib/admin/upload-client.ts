@@ -35,13 +35,13 @@ function readDurationSeconds(file: File): Promise<number | null> {
 }
 
 /** Straight browser -> R2 upload with a short-lived signed address from our server. Any size up to 5 GB. */
-async function uploadToR2(file: File, onProgress?: (percent: number) => void): Promise<{ ref: string; durationSeconds: number | null } | { error: string }> {
+async function uploadToR2(file: File, onProgress?: (percent: number) => void, kind: 'video' | 'file' = 'video'): Promise<{ ref: string; durationSeconds: number | null } | { error: string }> {
   let start: Response
   try {
     start = await fetch('/api/admin/upload/r2', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: file.name, size: file.size, type: file.type }),
+      body: JSON.stringify({ name: file.name, size: file.size, type: file.type, kind }),
     })
   } catch {
     return { error: 'Network error. Please try again.' }
@@ -49,12 +49,12 @@ async function uploadToR2(file: File, onProgress?: (percent: number) => void): P
   const info = (await start.json().catch(() => ({}))) as { ref?: string; uploadUrl?: string; error?: { message?: string } }
   if (!start.ok || !info.ref || !info.uploadUrl) return { error: info.error?.message ?? 'Could not start the upload.' }
 
-  const duration = readDurationSeconds(file)
+  const duration = kind === 'video' ? readDurationSeconds(file) : Promise.resolve(null)
   const uploadUrl = info.uploadUrl
   const sent = await new Promise<string | null>((resolve) => {
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', uploadUrl)
-    xhr.setRequestHeader('Content-Type', file.type || 'video/mp4')
+    xhr.setRequestHeader('Content-Type', file.type || (kind === 'video' ? 'video/mp4' : 'application/octet-stream'))
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
     }
@@ -127,10 +127,13 @@ export async function waitForStreamReady(
 export async function uploadLessonFile(
   file: File,
   onProgress?: (percent: number) => void,
-  opts: { video?: boolean } = {},
+  opts: { video?: boolean; private?: boolean } = {},
 ): Promise<{ ref: string; durationSeconds?: number | null } | { error: string }> {
-  if (opts.video && isMediaFile(file) && (await r2Enabled())) return uploadToR2(file, onProgress)
+  const useR2 = await r2Enabled()
+  if (opts.video && isMediaFile(file) && useR2) return uploadToR2(file, onProgress)
   if (opts.video && isVideoFile(file) && (await streamEnabled())) return uploadToStream(file, onProgress)
+  // lesson documents (PowerPoint, PDF, Word, Excel, ZIP...) go to the same private R2 bucket as the videos
+  if (opts.private && useR2) return uploadToR2(file, onProgress, 'file')
 
   let blobEnabled = false
   try {
